@@ -85,13 +85,30 @@
 }
 
 html {
-  scroll-behavior: smooth;
-  overflow-x: hidden;
+  overflow-x: clip;
+  background-color: #0a0a0b;
 }
 
 body,
 #root {
-  overflow-x: hidden;
+  overflow-x: clip;
+  background-color: #0a0a0b;
+}
+
+.vante-root {
+  --v-bg: #0a0a0b;
+  --v-surface: #0f0f11;
+  --v-ink: #f4f1ea;
+  --v-mid: #8d8b86;
+  --v-line: rgba(244, 241, 234, 0.14);
+  font-family: 'Inter Tight', system-ui, sans-serif;
+  color: var(--v-ink);
+  background-color: var(--v-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-vante-mono {
+  font-family: 'IBM Plex Mono', monospace;
 }
 
 /* Custom Scrollbar */

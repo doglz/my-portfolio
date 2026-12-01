@@ -1,842 +1,120 @@
-import { Globe, Instagram, ChevronDown, ChevronLeft, ChevronRight, Code2, Palette, Menu, X, Sparkles, Check, MessageSquare, Pencil, Rocket, ArrowRight } from "lucide-react";
-
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
-import { useRef, useState, useCallback, useEffect, type FormEvent } from "react";
-import useEmblaCarousel from "embla-carousel-react";
-import ProjectCard from "@/components/ProjectCard";
-import Marquee from "@/components/Marquee";
-import WhatsAppFloat, { WhatsAppIcon } from "@/components/WhatsAppFloat";
-import { Header } from "@/components/Header";
-import { SectionDotNav } from "@/components/SectionDotNav";
-import { waLink, waLinkForPlan } from "@/lib/whatsapp";
+import { useState, useEffect } from "react";
+import Lenis from "lenis";
+import { ArrowUpRight } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 40 },
-  visible: (i: number = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.6, delay: i * 0.1, ease: [0.25, 0.46, 0.45, 0.94] as [number, number, number, number] },
-  }),
-};
-
-const stagger = {
-  visible: { transition: { staggerChildren: 0.08 } },
-};
-
-
-
-type Plan = {
-  name: string;
-  price: string;
-  highlight?: string;
-  description: string;
-  features: string[];
-  featured?: boolean;
-};
-
-
-
-
-
-
-
-const renderGoogleText = (text: string) => {
-  const parts = text.split("Google");
-  if (parts.length === 1) return text;
-  return (
-    <>
-      {parts[0]}
-      <span className="inline-block font-bold">
-        <span style={{ color: "#4285F4" }}>G</span>
-        <span style={{ color: "#EA4335" }}>o</span>
-        <span style={{ color: "#FBBC05" }}>o</span>
-        <span style={{ color: "#4285F4" }}>g</span>
-        <span style={{ color: "#34A853" }}>l</span>
-        <span style={{ color: "#EA4335" }}>e</span>
-      </span>
-      {parts[1]}
-    </>
-  );
-};
+import { VanteHeader } from "@/components/vante/VanteHeader";
+import { VanteHero } from "@/components/vante/VanteHero";
+import { VanteAboutAndServices } from "@/components/vante/VanteAboutAndServices";
+import { VanteProjects } from "@/components/vante/VanteProjects";
+import { ContactModal } from "@/components/portfolio/ContactModal";
+import { FadeIn } from "@/components/portfolio/FadeIn";
 
 const Index = () => {
-  const { t, language, setLanguage } = useLanguage();
-  const heroRef = useRef<HTMLElement>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "center" });
-  const [pricingEmblaRef, pricingEmblaApi] = useEmblaCarousel({ loop: true, align: "center", startIndex: 1 });
-  const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(true);
-  const [canScrollPricingPrev, setCanScrollPricingPrev] = useState(false);
-  const [canScrollPricingNext, setCanScrollPricingNext] = useState(true);
-  const [selectedProjectIndex, setSelectedProjectIndex] = useState(0);
-  const [selectedProcessIndex, setSelectedProcessIndex] = useState(0);
-  const [selectedPricingIndex, setSelectedPricingIndex] = useState(1);
-  const [openFeatureGroup, setOpenFeatureGroup] = useState<number | null>(0);
-  const [contactForm, setContactForm] = useState({
-    name: "",
-    businessType: "",
-    plan: "",
-    message: "",
-  });
-
-  const navLinks = [
-    { href: "#sobre", label: t.navAbout },
-    { href: "#projetos", label: t.navProjects },
-    { href: "#processo", label: t.navProcess },
-    { href: "#planos", label: t.navPricing },
-    { href: "#contato", label: t.navContact },
-  ];
-
-  const projects = [
-    {
-      title: "Nowas",
-      slug: "nowas",
-      description: t.projectNowasDesc,
-      tags: ["Marcenaria", "São Paulo"],
-      github: null,
-      live: "https://nowas-lp.vercel.app/",
-    },
-    {
-      title: "Baze Academy",
-      slug: "baze-academy",
-      description: t.projectBazeAcademyDesc,
-      tags: ["Jiu-jitsu", "Barra de São João"],
-      github: null,
-      live: "https://bazeacademy.com.br/barrasj/",
-    },
-    {
-      title: "Bella Glam Design",
-      slug: "bella-glam",
-      description: t.projectBellaDesc,
-      tags: ["Beleza", "Agendamento"],
-      github: null,
-      live: "https://bellaglamdesign.vercel.app",
-    },
-    {
-      title: "Studio Vision",
-      slug: "studio-vision",
-      description: t.projectVisionDesc,
-      tags: ["Institucional", "Audiovisual"],
-      github: null,
-      live: "https://studiovision.site",
-    },
-    {
-      title: "Robux Station",
-      slug: "robux-station",
-      description: t.projectRobuxDesc,
-      tags: ["E-commerce", "Discord"],
-      github: null,
-      live: "https://robuxstationdc.com/",
-    },
-  ];
-  const processStepsIcons = [
-    <MessageSquare className="w-5 h-5" />,
-    <Pencil className="w-5 h-5" />,
-    <Palette className="w-5 h-5" />,
-    <Code2 className="w-5 h-5" />,
-    <Rocket className="w-5 h-5" />
-  ];
-  const processSteps = t.processSteps.map((step, i) => ({ ...step, icon: processStepsIcons[i] }));
-  const plans = (t.plansList as Plan[]).map(p => ({...p, featured: p.highlight === "mais escolhido" || p.highlight === "most popular" || p.highlight === "vip"}));
-  const featureGroups = t.featureGroupsList;
-  const mainPlans = plans;
-
-  const onSelect = useCallback(() => {
-    if (!emblaApi) return;
-    setCanScrollPrev(emblaApi.canScrollPrev());
-    setCanScrollNext(emblaApi.canScrollNext());
-    setSelectedProjectIndex(emblaApi.selectedScrollSnap());
-  }, [emblaApi]);
+  const { language } = useLanguage();
+  const isEn = language === "en";
+  const [contactOpen, setContactOpen] = useState(false);
 
   useEffect(() => {
-    if (!emblaApi) return;
-    onSelect();
-    emblaApi.on("select", onSelect);
-    return () => { emblaApi.off("select", onSelect); };
-  }, [emblaApi, onSelect]);
+    const lenis = new Lenis({
+      lerp: 0.1,
+      smoothWheel: true,
+      wheelMultiplier: 0.95,
+    });
 
-  const onPricingSelect = useCallback(() => {
-    if (!pricingEmblaApi) return;
-    setCanScrollPricingPrev(pricingEmblaApi.canScrollPrev());
-    setCanScrollPricingNext(pricingEmblaApi.canScrollNext());
-    setSelectedPricingIndex(pricingEmblaApi.selectedScrollSnap());
-  }, [pricingEmblaApi]);
-
-  useEffect(() => {
-    if (!pricingEmblaApi) return;
-    onPricingSelect();
-    pricingEmblaApi.on("select", onPricingSelect);
-    pricingEmblaApi.on("reInit", onPricingSelect);
-    return () => {
-      pricingEmblaApi.off("select", onPricingSelect);
-      pricingEmblaApi.off("reInit", onPricingSelect);
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
     };
-  }, [pricingEmblaApi, onPricingSelect]);
+    rafId = requestAnimationFrame(raf);
 
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, []);
 
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
-  const particlesY = useTransform(scrollYProgress, [0, 1], [0, 80]);
-  const activeProcessStep = processSteps[selectedProcessIndex];
-  const handleContactSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const text = [
-      language === 'en' ? 'Hi Douglas! I came from your website and want to talk about a landing page.' : 'Olá, Douglas! Vim pelo site e quero conversar sobre uma landing page.',
-      "",
-      language === 'en' ? `Name: ${contactForm.name || 'Not provided'}` : `Nome: ${contactForm.name || 'Não informado'}`, 
-      language === 'en' ? `Business type: ${contactForm.businessType}` : `Tipo de negócio: ${contactForm.businessType}`,
-      language === 'en' ? `Plan of interest: ${contactForm.plan}` : `Plano de interesse: ${contactForm.plan}`,
-      contactForm.message ? (language === 'en' ? `About the project: ${contactForm.message}` : `Sobre o projeto: ${contactForm.message}`) : null,
-    ].filter(Boolean).join("\n");
-
-    window.open(waLink(text), "_blank", "noopener,noreferrer");
-  };
-
-  const renderPlanCard = (plan: Plan, isWide: boolean = false) => (
-    <Card
-      className={`relative h-full p-6 lg:p-8 flex flex-col transition-all duration-300 ${
-        plan.featured
-          ? "bg-card border-primary/40 shadow-[0_0_40px_hsl(var(--primary)/0.15)]"
-          : "bg-card border-border/50 hover:border-primary/30 hover:shadow-[0_0_20px_hsl(var(--primary)/0.05)]"
-      }`}
-    >
-      {plan.highlight && (
-        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground font-mono text-[10px] tracking-wide uppercase px-3 py-1">
-          <Sparkles className="w-3 h-3 mr-1" />
-          {plan.highlight}
-        </Badge>
-      )}
-
-      <div className="mb-5 lg:mb-6">
-        <h3 className="text-xl font-bold mb-2">{plan.name}</h3>
-        <p className="text-sm text-muted-foreground leading-relaxed lg:min-h-[3rem]">{plan.description}</p>
-      </div>
-
-      <div className="mb-6 lg:mb-8">
-        <div className="flex items-baseline gap-2">
-          <span className="text-3xl lg:text-4xl font-bold tracking-tight">{plan.price}</span>
-        </div>
-        <span className="text-xs text-muted-foreground mt-1 block">{t.paymentDisclaimer}</span>
-      </div>
-
-      <ul className={`space-y-2 lg:space-y-3 mb-6 lg:mb-8 flex-1 ${isWide ? "lg:grid lg:grid-cols-2 lg:gap-x-8 lg:space-y-0 lg:gap-y-3" : ""}`}>
-        {plan.features.map((feature) => (
-          <li key={feature} className="flex items-start gap-3 text-sm">
-            <Check className={`w-4 h-4 mt-0.5 shrink-0 ${plan.featured ? "text-primary" : "text-primary/70"}`} />
-            <span className="text-foreground/90">{feature}</span>
-          </li>
-        ))}
-      </ul>
-
-      <Button
-        asChild
-        size="lg"
-        variant={plan.featured ? "default" : "outline"}
-        className="rounded-full font-semibold w-full transition-all duration-300 hover:scale-[1.02]"
-      >
-        <a href={waLinkForPlan(plan.name)} target="_blank" rel="noopener noreferrer">
-          {t.planButton}
-          <ArrowRight className="w-4 h-4" />
-        </a>
-      </Button>
-    </Card>
-  );
+  const openContact = () => setContactOpen(true);
 
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-x-hidden relative">
-      {/* Background Soft Glows */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-20%] right-[-10%] w-[600px] h-[600px] sm:w-[1000px] sm:h-[1000px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.04)_0%,transparent_70%)]" />
-        <div className="absolute top-[60%] left-[-10%] w-[500px] h-[500px] sm:w-[800px] sm:h-[800px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)]" />
-      </div>
-      {/* Header Nav */}
-      <Header />
-      <SectionDotNav />
+    <div className="vante-root min-h-screen bg-[#0a0a0b] text-[#f4f1ea]">
+      {/* Persistent Fixed Header */}
+      <VanteHeader onOpenContact={openContact} />
 
-      {/* Hero */}
-      <section ref={heroRef} className="min-h-[100dvh] flex flex-col items-center justify-center relative px-6 overflow-hidden pt-24 pb-8">
+      <main>
+        {/* 3D Scroll-Driven Project Ribbon Hero */}
+        <VanteHero onOpenContact={openContact} />
 
+        {/* 01 About & 02 Services */}
+        <VanteAboutAndServices onOpenContact={openContact} />
 
-        <motion.div className="w-full max-w-7xl text-center relative z-10 flex-1 flex flex-col items-center justify-center pt-12" style={{ opacity: heroOpacity }}>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-border bg-secondary/50 text-sm text-muted-foreground mb-8"
-          >
-            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-            {t.available}
-          </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.5, ease: [0.25, 0.46, 0.45, 0.94] as [number, number, number, number] }}
-            className="text-5xl md:text-7xl xl:text-[5.5rem] font-bold tracking-tight leading-[1.05] mb-4"
-          >
-            {renderGoogleText(t.heroTitle1)}
-            <span className="block text-foreground mt-2">{t.heroTitle2}</span>
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.7 }}
-            className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 leading-relaxed"
-          >
-            {t.heroDescription}
-          </motion.p>
-          
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.9 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-2"
-          >
-            <Button asChild size="lg" className="rounded-full font-semibold px-8 transition-transform hover:scale-[1.02]">
-              <a href="#planos">{t.viewProjects}</a>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-full font-semibold px-8 transition-transform hover:scale-[1.02]">
-              <a href={waLink()} target="_blank" rel="noopener noreferrer">{t.talkToMe}</a>
-            </Button>
-          </motion.div>
-        </motion.div>
-        <motion.a
-          href="#sobre"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.2 }}
-          className="text-muted-foreground animate-bounce z-10 mt-auto"
+        {/* 03 Selected Projects (Sticky-Stacking Cards in Vante aesthetic) */}
+        <VanteProjects onOpenContact={openContact} />
+
+        {/* 04 Contact & Minimalist Footer */}
+        <section
+          id="contato"
+          className="relative bg-[#0a0a0b] border-t border-[rgba(244,241,234,0.14)] px-[18px] md:px-[32px] pt-24 md:pt-36 pb-10"
         >
-          <ChevronDown className="w-6 h-6" />
-        </motion.a>
-      </section>
-
-      <div className="pt-24 pb-8 text-center text-sm font-semibold text-muted-foreground uppercase tracking-widest">
-        {t.trustMarquee}
-      </div>
-      <Marquee />
-
-      {/* Sobre */}
-      <section id="sobre" className="py-32 px-6">
-        <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-16 lg:gap-24 items-center">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={{
-              hidden: {},
-              visible: { transition: { staggerChildren: 0.15 } },
-            }}
-          >
-            <motion.div variants={fadeUp}>
-              <Badge variant="outline" className="mb-4 text-primary border-primary/30 font-mono text-xs">{t.aboutTag}</Badge>
-            </motion.div>
-            <motion.h2 variants={fadeUp} className="text-3xl md:text-4xl font-bold tracking-tight mb-6">
-              {t.aboutName.split(",")[0]}<span className="text-primary">,</span>{t.aboutName.split(",")[1]}
-            </motion.h2>
-            <motion.div variants={fadeUp} className="space-y-4 text-muted-foreground leading-relaxed">
-              <p>
-                {t.aboutP1[0]}<span className="text-foreground font-medium">{t.aboutP1[1]}</span>{t.aboutP1[2]}
-              </p>
-              <p>
-                {t.aboutP2[0]}<span className="text-foreground font-medium">{t.aboutP2[1]}</span>{t.aboutP2[2]}
-              </p>
-              <p>
-                {t.aboutP3[0]}<span className="text-foreground font-medium">{t.aboutP3[1]}</span>{t.aboutP3[2]}
-              </p>
-              <p>
-                {t.aboutP4[0]}<span className="text-foreground font-medium">{t.aboutP4[1]}</span>{t.aboutP4[2]}
-              </p>
-            </motion.div>
-          </motion.div>
-          <motion.div
-            className="grid grid-cols-2 gap-4"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={stagger}
-          >
-            {[
-              { val: t.statYearVal, label: t.statYear },
-              { val: t.statSEOVal, label: t.statSEO },
-              { val: t.statCopyVal, label: t.statCopy },
-              { val: t.statBrandingVal, label: t.statBranding },
-            ].map((item, i) => (
-              <motion.div key={i} variants={fadeUp} custom={i} className="group relative">
-                <Card className="relative overflow-hidden bg-white/5 backdrop-blur-md border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] p-6 transition-all duration-300 hover:-translate-y-1 hover:bg-white/10">
-                  <div className="text-3xl font-bold text-foreground mb-1 drop-shadow-sm">{item.val}</div>
-                  <div className="text-sm text-muted-foreground">{item.label}</div>
-                </Card>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Projetos */}
-      <section id="projetos" className="py-20 sm:py-32 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            className="text-center mb-12 sm:mb-16"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }}
-          >
-            <motion.div variants={fadeUp}>
-              <Badge variant="outline" className="mb-4 text-primary border-primary/30 font-mono text-xs">{t.projectsTag}</Badge>
-            </motion.div>
-            <motion.h2 variants={fadeUp} className="text-3xl md:text-4xl font-bold tracking-tight">
-              {t.projectsTitle1}<span className="text-primary">{t.projectsTitle2}</span>
-            </motion.h2>
-          </motion.div>
-
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            variants={fadeUp}
-          >
-            <div className="overflow-hidden py-10 -my-10 cursor-grab active:cursor-grabbing select-none" ref={emblaRef}>
-              <div className="flex items-stretch -ml-4 sm:-ml-6">
-                {projects.map((project, i) => (
-                  <div key={i} className="flex-[0_0_100%] sm:flex-[0_0_58%] lg:flex-[0_0_38%] min-w-0 h-auto pl-4 sm:pl-6">
-                    <div className="mx-auto h-full w-[90%] max-w-[340px] sm:w-full sm:max-w-none transition-opacity duration-300" style={{ opacity: selectedProjectIndex === i ? 1 : 0.7 }}>
-                      <ProjectCard
-                        title={project.title}
-                        slug={project.slug}
-                        description={project.description}
-                        tags={project.tags}
-                        github={project.github}
-                        live={project.live}
-                        isActive={selectedProjectIndex === i}
-                      />
-                    </div>
-                  </div>
-                ))}
+          <div className="max-w-[1380px] mx-auto">
+            <FadeIn y={20}>
+              <div className="flex items-center justify-between pb-6 mb-12 md:mb-16 border-b border-[rgba(244,241,234,0.14)] font-vante-mono text-[11px] uppercase tracking-[0.12em] text-[#8d8b86]">
+                <span>04 / {isEn ? "CONTACT" : "CONTATO"}</span>
+                <span>{isEn ? "AVAILABLE FOR NEW PROJECTS" : "DISPONÍVEL PARA NOVOS PROJETOS"}</span>
               </div>
-            </div>
+            </FadeIn>
 
-            {/* Carousel controls */}
-            <div className="flex items-center justify-center gap-4 mt-8">
-              <button
-                onClick={() => emblaApi?.scrollPrev()}
-                disabled={!canScrollPrev}
-                aria-label="Projeto anterior"
-                className="w-10 h-10 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => emblaApi?.scrollNext()}
-                disabled={!canScrollNext}
-                aria-label="Próximo projeto"
-                className="w-10 h-10 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      </section>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end pb-20 md:pb-28">
+              <FadeIn y={24} className="lg:col-span-8">
+                <h2
+                  className="font-normal tracking-[-0.048em] leading-[0.98] text-[#f4f1ea]"
+                  style={{ fontSize: "clamp(2.8rem, 7vw, 6.5rem)" }}
+                >
+                  {isEn ? "Let\u2019s build something sharp together." : "Vamos construir algo marcante juntos."}
+                </h2>
+              </FadeIn>
 
-      {/* Processo */}
-      <section id="processo" className="py-20 sm:py-32 px-6">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            className="text-center mb-12 sm:mb-16"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={stagger}
-          >
-            <motion.div variants={fadeUp}>
-              <Badge variant="outline" className="mb-4 text-primary border-primary/30 font-mono text-xs">{t.processTag}</Badge>
-            </motion.div>
-            <motion.h2 variants={fadeUp} className="text-3xl md:text-4xl font-bold tracking-tight">
-              {t.processTitle1}<span className="text-primary">{t.processTitle2}</span>
-            </motion.h2>
-            <motion.p variants={fadeUp} className="text-muted-foreground mt-4 max-w-2xl mx-auto">
-              {t.processSubtitle}
-            </motion.p>
-          </motion.div>
+              <FadeIn delay={0.1} y={20} className="lg:col-span-4 flex flex-col items-start lg:items-end gap-5">
+                <p className="text-sm leading-relaxed text-[#8d8b86] lg:text-right max-w-xs">
+                  {isEn
+                    ? "Send a message directly through the form and it goes straight to my Discord."
+                    : "Envie uma mensagem pelo formulário e ela chega diretamente para mim."}
+                </p>
 
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            variants={fadeUp}
-          >
-            <div className="mx-auto max-w-5xl">
-              <div className="mb-6 flex items-center justify-center px-2">
-                {processSteps.map((step, i) => (
-                  <div key={step.title} className="flex flex-1 items-center last:flex-none">
-                    <button
-                      type="button"
-                      onMouseEnter={() => setSelectedProcessIndex(i)}
-                      onFocus={() => setSelectedProcessIndex(i)}
-                      onClick={() => setSelectedProcessIndex(i)}
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-mono text-[11px] transition-colors ${
-                        selectedProcessIndex === i
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-secondary/45 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                      }`}
-                      aria-label={`Ver etapa ${i + 1}: ${step.title}`}
-                    >
-                      0{i + 1}
-                    </button>
-                    {i < processSteps.length - 1 && (
-                      <div className={`mx-2 h-px flex-1 transition-colors ${selectedProcessIndex > i ? "bg-primary/70" : "bg-border/60"}`} />
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <Card className="relative overflow-hidden bg-white/5 backdrop-blur-md border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
-                <div className="h-1 bg-border/50">
-                  <div
-                    className="h-full bg-primary transition-all duration-300"
-                    style={{ width: `${((selectedProcessIndex + 1) / processSteps.length) * 100}%` }}
-                  />
-                </div>
-
-                <div className="grid gap-0 lg:grid-cols-[1fr_280px]">
-                  <div className="p-5 sm:p-8">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={activeProcessStep.title}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.22 }}
-                      >
-                        <div className="mb-5 flex items-start gap-4">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-primary/35 bg-primary/10 text-primary sm:h-14 sm:w-14">
-                            {activeProcessStep.icon}
-                          </div>
-                          <div>
-                            <div className="mb-2 font-mono text-xs uppercase tracking-[0.18em] text-primary">
-                              Etapa 0{selectedProcessIndex + 1}
-                            </div>
-                            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                              {activeProcessStep.title}
-                            </h3>
-                          </div>
-                        </div>
-
-                        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
-                          {activeProcessStep.description}
-                        </p>
-
-                        <div className="mt-6 rounded-md border border-border/50 bg-secondary/20 p-4 sm:mt-8">
-                          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground mb-2">
-                            {language === 'en' ? 'What you get in this stage' : 'O que você recebe nessa fase'}
-                          </div>
-                          <p className="text-sm leading-relaxed text-foreground/85">
-                            {language === 'en' 
-                              ? 'Clear alignment of the next step, no unnecessary meetings, and no need for you to understand the technical side.' 
-                              : 'Alinhamento claro do próximo passo, sem reunião desnecessária e sem você precisar entender a parte técnica.'}
-                          </p>
-                        </div>
-
-                        <div className="mt-6 grid grid-cols-2 gap-3 lg:hidden">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="rounded-full gap-2"
-                            onClick={() => setSelectedProcessIndex((selectedProcessIndex - 1 + processSteps.length) % processSteps.length)}
-                          >
-                            <ChevronLeft className="w-4 h-4" />
-                            Voltar
-                          </Button>
-                          <Button
-                            type="button"
-                            className="rounded-full gap-2"
-                            onClick={() => setSelectedProcessIndex((selectedProcessIndex + 1) % processSteps.length)}
-                          >
-                            Avançar
-                            <ChevronRight className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </motion.div>
-                    </AnimatePresence>
-                  </div>
-
-                  <div className="hidden border-t border-border/50 bg-secondary/20 p-6 lg:block lg:border-l lg:border-t-0">
-                    <div className="mb-5">
-                      <div className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">Progresso</div>
-                      <div className="mt-2 text-3xl font-bold text-primary">{selectedProcessIndex + 1}/{processSteps.length}</div>
-                    </div>
-
-                    <div className="space-y-3">
-                      {processSteps.map((step, i) => (
-                        <button
-                          key={step.title}
-                          onClick={() => setSelectedProcessIndex(i)}
-                          className={`flex w-full items-center gap-3 text-left text-sm transition-colors ${
-                            selectedProcessIndex === i ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          <span className={`h-2 w-2 rounded-full ${selectedProcessIndex >= i ? "bg-primary" : "bg-border"}`} />
-                          {step.title}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="mt-8 flex items-center gap-3">
-                      <button
-                        onClick={() => setSelectedProcessIndex((selectedProcessIndex - 1 + processSteps.length) % processSteps.length)}
-                        className="w-10 h-10 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors"
-                        aria-label="Etapa anterior"
-                      >
-                        <ChevronLeft className="w-5 h-5" />
-                      </button>
-                      <button
-                        onClick={() => setSelectedProcessIndex((selectedProcessIndex + 1) % processSteps.length)}
-                        className="w-10 h-10 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors"
-                        aria-label="Próxima etapa"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {false && ( <>
-      {/* Planos (Standby para Portfólio)
-      <section id="planos" className="py-20 sm:py-32 px-6">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            className="text-center mb-12 sm:mb-16"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={stagger}
-          >
-            <motion.div variants={fadeUp}>
-              <Badge variant="outline" className="mb-4 text-primary border-primary/30 font-mono text-xs">{t.pricingTag}</Badge>
-            </motion.div>
-            <motion.h2 variants={fadeUp} className="text-3xl md:text-4xl font-bold tracking-tight">
-              {t.pricingTitle1}<span className="text-primary">{t.pricingTitle2}</span>
-            </motion.h2>
-            <motion.p variants={fadeUp} className="text-muted-foreground mt-4 max-w-2xl mx-auto">
-              {t.pricingSubtitle}
-            </motion.p>
-          </motion.div>
-
-          <motion.div
-            key={language + "_mobile"}
-            className="lg:hidden"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            variants={fadeUp}
-          >
-            <div className="overflow-hidden cursor-grab active:cursor-grabbing select-none" ref={pricingEmblaRef}>
-              <div className="flex -ml-4">
-                {mainPlans.map((plan) => (
-                  <div key={plan.name} className="flex-[0_0_88%] sm:flex-[0_0_58%] md:flex-[0_0_48%] min-w-0 pl-4">
-                    <div className="h-full py-3">{renderPlanCard(plan)}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-4 mt-6">
-              <button
-                onClick={() => pricingEmblaApi?.scrollPrev()}
-                disabled={!canScrollPricingPrev}
-                className="w-10 h-10 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                aria-label={language === 'en' ? 'Previous plan' : 'Plano anterior'}
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <div className="flex items-center gap-2">
-                {mainPlans.map((plan, i) => (
-                  <button
-                    key={plan.name}
-                    onClick={() => pricingEmblaApi?.scrollTo(i)}
-                    className={`h-2 rounded-full transition-all duration-300 ${selectedPricingIndex === i ? "w-8 bg-primary" : "w-2 bg-border hover:bg-primary/50"}`}
-                    aria-label={language === 'en' ? `Go to plan ${plan.name}` : `Ir para o plano ${plan.name}`}
-                  />
-                ))}
-              </div>
-              <button
-                onClick={() => pricingEmblaApi?.scrollNext()}
-                disabled={!canScrollPricingNext}
-                className="w-10 h-10 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                aria-label={language === 'en' ? 'Next plan' : 'Próximo plano'}
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </div>
-          </motion.div>
-
-          <motion.div
-            key={language + "_desktop"}
-            className="hidden lg:grid lg:grid-cols-3 gap-6 lg:gap-8 items-stretch"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            variants={stagger}
-          >
-            {mainPlans.slice(0, 3).map((plan, i) => (
-              <motion.div key={i} variants={fadeUp} custom={i} className={plan.featured ? "lg:-translate-y-3" : ""}>
-                {renderPlanCard(plan)}
-              </motion.div>
-            ))}
-            {mainPlans.length > 3 && (
-              <motion.div variants={fadeUp} custom={3} className="lg:col-span-3 mt-4">
-                {renderPlanCard(mainPlans[3], true)}
-              </motion.div>
-            )}
-          </motion.div>
-
-
-
-          <motion.p
-            className="text-center text-sm text-muted-foreground mt-12"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            {t.pricingSubtitle}
-          </motion.p>
-        </div>
-      </section>
-
-      {/* Detalhes dos recursos */}
-      <section id="detalhes" className="py-16 sm:py-20 px-6">
-        <div className="max-w-6xl mx-auto">
-          <motion.div
-            className="text-center mb-12 sm:mb-16"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={stagger}
-          >
-            <motion.div variants={fadeUp}>
-              <Badge variant="outline" className="mb-4 text-primary border-primary/30 font-mono text-xs">{t.detailsTag}</Badge>
-            </motion.div>
-            <motion.h2 variants={fadeUp} className="text-3xl md:text-4xl font-bold tracking-tight">
-              {t.detailsTitle1}<span className="text-primary">{t.detailsTitle2}</span>{t.detailsTitle3}
-            </motion.h2>
-            <motion.p variants={fadeUp} className="text-muted-foreground mt-4 max-w-2xl mx-auto">
-              {t.detailsSubtitle}
-            </motion.p>
-          </motion.div>
-
-          <motion.div
-            key={language + "_details"}
-            className="space-y-8"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            variants={stagger}
-          >
-            {featureGroups.map((group, featureIndex) => (
-              <motion.div key={featureIndex} variants={fadeUp}>
-                <Card className="bg-card border-border/50 overflow-hidden">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setOpenFeatureGroup(openFeatureGroup === featureIndex ? null : featureIndex)}
-                    className="flex w-full items-center justify-between border-l-2 border-primary bg-primary/5 px-6 py-4 text-left transition-colors hover:bg-primary/10"
-                    aria-expanded={openFeatureGroup === featureIndex}
+                    onClick={openContact}
+                    className="inline-flex items-center gap-2.5 h-[40px] px-6 rounded-full border border-[rgba(244,241,234,0.45)] bg-[#121215] text-[#f4f1ea] font-vante-mono text-[11.5px] font-medium uppercase tracking-[0.08em] transition-colors duration-200 hover:border-[#f4f1ea] hover:bg-[#1c1c21] cursor-pointer"
                   >
-                    <span className="font-semibold text-primary">{group.title}</span>
-                    <ChevronDown className={`h-4 w-4 transition-transform ${openFeatureGroup === featureIndex ? "rotate-180 text-primary" : "text-muted-foreground"}`} />
+                    <span className="w-[6px] h-[6px] rounded-full bg-[#f4f1ea]" />
+                    <span>{isEn ? "Let's Talk" : "Falar Comigo"}</span>
                   </button>
 
-                  <AnimatePresence initial={false}>
-                    {openFeatureGroup === featureIndex && (
-                      <motion.div
-                        className="divide-y divide-border/40 overflow-hidden"
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.25, ease: "easeOut" }}
-                      >
-                        {group.items.map((item) => (
-                          <div
-                            key={item.name}
-                            className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-2 md:gap-8 px-6 py-4"
-                          >
-                            <div className="font-semibold text-sm md:text-base">{item.name}</div>
-                            <div className="text-sm text-muted-foreground leading-relaxed">{item.description}</div>
-                          </div>
-                        ))}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </Card>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
+                  <a
+                    href="https://www.instagram.com/douglz.code/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 h-[40px] px-5 rounded-full border border-[rgba(244,241,234,0.4)] font-vante-mono text-[11.5px] uppercase tracking-[0.08em] text-[#f4f1ea] transition-colors duration-200 hover:bg-[#f4f1ea] hover:text-[#0a0a0b]"
+                  >
+                    <span>Instagram</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </FadeIn>
+            </div>
 
-      </> )}
+            {/* Footer Hairline */}
+            <footer className="border-t border-[rgba(244,241,234,0.14)] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#8d8b86]">
+              <span>© {new Date().getFullYear()} DOUGLAS — FRONT-END &amp; UI/UX</span>
+              <span>{isEn ? "DESIGNED WITH PRECISION" : "PRECISÃO EM CADA DETALHE"}</span>
+            </footer>
+          </div>
+        </section>
+      </main>
 
-      {/* Megafooter Contato */}
-      <section id="contato" className="relative pt-12 pb-12 px-4 sm:px-6 overflow-hidden flex flex-col items-center justify-center min-h-[70vh]">
-        {/* Glow de fundo pro footer */}
-        <div className="absolute bottom-[-20%] left-1/2 -translate-x-1/2 w-[800px] h-[500px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.05)_0%,transparent_70%)] pointer-events-none z-0" />
-        
-        <motion.div
-          className="max-w-4xl mx-auto text-center w-full relative z-10"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }}
-        >
-          <motion.div variants={fadeUp}>
-            <h2 className="text-[12vw] sm:text-[8vw] font-bold tracking-tighter leading-none mb-8 text-foreground/90 uppercase">
-              {t.megaFooter}
-            </h2>
-          </motion.div>
-          
-          <motion.div variants={fadeUp} className="mb-12 text-muted-foreground text-lg sm:text-xl max-w-2xl mx-auto leading-relaxed">
-            {t.contactDescription}
-          </motion.div>
-
-          <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-6 mb-24">
-            <Button asChild size="lg" className="rounded-full font-bold px-10 py-7 text-lg transition-transform hover:scale-[1.02] shadow-[0_0_30px_rgba(255,255,255,0.1)] hover:shadow-[0_0_40px_rgba(255,255,255,0.3)]">
-              <a href={waLink()} target="_blank" rel="noopener noreferrer">
-                <WhatsAppIcon className="w-5 h-5 mr-2" />
-                {t.talkToMe}
-              </a>
-            </Button>
-            <Button asChild variant="outline" size="lg" className="rounded-full font-bold px-10 py-7 text-lg transition-transform hover:scale-[1.02] bg-white/5 backdrop-blur-sm border-white/10 hover:bg-white/10">
-              <a href="https://www.instagram.com/douglz.code/" target="_blank" rel="noopener noreferrer">
-                <Instagram className="w-5 h-5 mr-2" />
-                {t.viewInstagram}
-              </a>
-            </Button>
-          </motion.div>
-        </motion.div>
-
-        {/* Small Footer base */}
-        <div className="relative z-10 border-t border-white/10 pt-8 w-full max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between text-sm text-muted-foreground">
-          <span>{t.footer}</span>
-          <span className="mt-4 md:mt-0 opacity-70">{language === 'en' ? 'Minimalist and high-conversion design.' : 'Design minimalista e de alta conversão.'}</span>
-        </div>
-      </section>
-
-      <WhatsAppFloat />
+      {/* Discord Webhook Contact Modal */}
+      <ContactModal isOpen={contactOpen} onClose={() => setContactOpen(false)} />
     </div>
   );
 };
