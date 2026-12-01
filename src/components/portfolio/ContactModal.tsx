@@ -79,35 +79,42 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
     const webhookUrl = import.meta.env.VITE_DISCORD_WEBHOOK_URL || FALLBACK_WEBHOOK_URL;
 
     const payload = {
-      username: "Portfólio • Douglas",
+      username: "Douglas • Novos projetos",
       embeds: [
         {
-          title: "📩 Nova mensagem pelo Portfólio",
-          color: 0xf4f1ea,
+          author: {
+            name: "DOUGLZ.DEV — NOVO BRIEFING",
+          },
+          color: 0xa3e635,
           fields: [
             {
-              name: "👤 Nome",
-              value: name.trim(),
-              inline: true,
-            },
-            {
-              name: "📱 Contato",
-              value: contact.trim(),
-              inline: true,
-            },
-            {
-              name: "🚀 Tipo de Projeto",
+              name: "🎯 SERVIÇO",
               value: projectType,
               inline: false,
             },
             {
-              name: "💬 Mensagem",
+              name: "👤 NOME",
+              value: name.trim(),
+              inline: false,
+            },
+            {
+              name: "💬 CONTATO",
+              value: contact.trim(),
+              inline: false,
+            },
+            {
+              name: "🌐 ORIGEM",
+              value: `${isEn ? "EN" : "PT-BR"} · ${window.location.pathname || "/"}`,
+              inline: false,
+            },
+            {
+              name: "SOBRE O PROJETO",
               value: message.trim().slice(0, 1024),
               inline: false,
             },
           ],
           footer: {
-            text: `Idioma: ${isEn ? "EN" : "PT-BR"} • douglz.dev`,
+            text: "douglz.dev • formulário de projeto",
           },
           timestamp: new Date().toISOString(),
         },

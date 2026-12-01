@@ -269,11 +269,12 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
+    const isMobileInit = window.innerWidth < 768;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: !isMobileInit,
         alpha: true,
         powerPreference: "high-performance",
       });
@@ -368,7 +369,7 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
       const H = Math.max(320, rect.height);
       isMobile = W < 640;
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2));
       renderer.setSize(W, H, false);
 
       camera.aspect = W / H;
@@ -462,10 +463,10 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
           color: 0x1a1a20,
           roughness: 0.34,
           metalness: 0.05,
-          clearcoat: 0.72,
+          clearcoat: isMobile ? 0.55 : 0.72,
           clearcoatRoughness: 0.14,
           specularIntensity: 0.72,
-          iridescence: 0.55,
+          iridescence: isMobile ? 0 : 0.55,
           iridescenceIOR: 1.3,
           iridescenceThicknessRange: [250, 650],
           envMapIntensity: 1.05,

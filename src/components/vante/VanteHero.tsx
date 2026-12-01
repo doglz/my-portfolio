@@ -224,9 +224,10 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
     const stage = stageRef.current;
     if (!canvas || !track || !stage) return;
 
+    const isMobileInit = window.innerWidth < 768;
     const renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !isMobileInit,
       alpha: true,
       powerPreference: "high-performance",
     });
@@ -283,13 +284,13 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
       otVec.lerpVectors(pathT[i], pathT[i + 1], k).normalize();
     };
 
-    // Card dimensions matching the 1280x1000 framed canvas (top date + screenshot + bottom description)
+    // Card dimensions matching the framed canvas (lighter segments on mobile)
     const CARD_W = 2.15;
     const CARD_H = 1.68;
     const GAP = 0.08;
     const STEP = CARD_W + GAP;
-    const NX = 24;
-    const NY = 3;
+    const NX = isMobileInit ? 14 : 24;
+    const NY = isMobileInit ? 2 : 3;
 
     const vs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
     const fs = `uniform sampler2D map;uniform float ready;varying vec2 vUv;
@@ -373,7 +374,7 @@ void main(){
       const W = window.innerWidth;
       const H = window.innerHeight;
       const asp = W / H;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, W < 768 ? 1.25 : 2));
       renderer.setSize(W, H, false);
       camera.aspect = asp;
       // Fits cleanly inside viewport on both desktop and mobile without shrinking too much or clipping
@@ -522,7 +523,7 @@ void main(){
             }}
           >
             <span className="inline-block mr-[15vw]">
-              {isEn ? "CRAFT IN" : "DESIGN EM"}
+              {isEn ? "MY" : "MEUS"}
             </span>
           </div>
           <div
@@ -534,7 +535,7 @@ void main(){
             }}
           >
             <span className="inline-block ml-[15vw]">
-              {isEn ? "MOTION" : "MOVIMENTO"}
+              {isEn ? "PROJECTS" : "PROJETOS"}
             </span>
           </div>
         </div>

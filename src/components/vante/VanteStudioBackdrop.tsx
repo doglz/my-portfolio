@@ -4,30 +4,16 @@ export const VanteStudioBackdrop = () => {
       aria-hidden="true"
       className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#060608]"
     >
-      {/* 1. Subtle dark smoked-glass caustics */}
+      {/* 1. Zero-blur pure radial-gradient optical caustics (silky fast on mobile!) */}
       <div
-        className="absolute -top-[16%] -left-[12%] h-[640px] w-[640px] rounded-full blur-[145px]"
+        className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(circle, rgba(124, 110, 184, 0.11) 0%, rgba(124, 110, 184, 0.03) 48%, transparent 72%)",
-        }}
-      />
-      <div
-        className="absolute top-[38%] -right-[14%] h-[580px] w-[580px] rounded-full blur-[150px]"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(244, 241, 234, 0.06) 0%, rgba(184, 168, 255, 0.03) 48%, transparent 72%)",
-        }}
-      />
-      <div
-        className="absolute -bottom-[18%] left-[18%] h-[520px] w-[720px] rounded-full blur-[150px]"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(124, 110, 184, 0.09) 0%, rgba(244, 241, 234, 0.025) 50%, transparent 75%)",
+            "radial-gradient(60% 50% at 8% 10%, rgba(124, 110, 184, 0.13) 0%, transparent 70%), radial-gradient(55% 48% at 94% 52%, rgba(244, 241, 234, 0.06) 0%, transparent 70%), radial-gradient(65% 50% at 45% 96%, rgba(124, 110, 184, 0.10) 0%, transparent 72%)",
         }}
       />
 
-      {/* 2. Subtle shattered-glass fracture seams (no square grid) */}
+      {/* 2. Subtle shattered-glass fracture seams */}
       <svg
         viewBox="0 0 1440 900"
         preserveAspectRatio="none"

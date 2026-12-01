@@ -300,11 +300,12 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
           },
         ];
 
+    const isMobileInit = window.innerWidth < 768;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: !isMobileInit,
         alpha: true,
         powerPreference: "high-performance",
       });
@@ -337,15 +338,15 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
     rimLight.position.set(6, -5, 5);
     scene.add(rimLight);
 
-    // Shared thick smoked-glass material (exact same Facet glass!)
+    // Shared thick smoked-glass material (lighter shader on mobile for 60fps!)
     const sharedGlassMat = new THREE.MeshPhysicalMaterial({
       color: 0x1a1a20,
       roughness: 0.34,
       metalness: 0.05,
-      clearcoat: 0.72,
+      clearcoat: isMobileInit ? 0.55 : 0.72,
       clearcoatRoughness: 0.14,
       specularIntensity: 0.72,
-      iridescence: 0.55,
+      iridescence: isMobileInit ? 0 : 0.55,
       iridescenceIOR: 1.3,
       iridescenceThicknessRange: [250, 650],
       envMapIntensity: 1.05,
@@ -503,7 +504,7 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
       const W = window.innerWidth;
       const H = window.innerHeight;
       const asp = W / H;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W < 768 ? 1.25 : 2));
       renderer.setSize(W, H, false);
       camera.aspect = asp;
       camera.fov = asp < 1.0 ? 44 : 35;

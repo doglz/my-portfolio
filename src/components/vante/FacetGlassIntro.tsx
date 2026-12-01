@@ -12,6 +12,11 @@ interface FacetGlassIntroProps {
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const span = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
 const easeInCubic = (t: number) => t * t * t;
+const easeOutBack = (t: number) => {
+  const c1 = 1.45;
+  const c3 = c1 + 1;
+  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+};
 
 type Pt = [number, number];
 type HoverBtn = "none" | "projects" | "contact";
@@ -307,11 +312,12 @@ export const FacetGlassIntro = ({
     const wrapper = wrapperRef.current;
     if (!canvas || !wrapper) return;
 
+    const isMobileInit = window.innerWidth < 768;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: !isMobileInit,
         alpha: true,
         powerPreference: "high-performance",
       });
@@ -413,8 +419,9 @@ export const FacetGlassIntro = ({
       const W = window.innerWidth;
       const H = window.innerHeight;
       isPortrait = H > W * 1.05;
+      const isMobile = W < 768;
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2));
       renderer.setSize(W, H, false);
 
       camera.aspect = W / H;
@@ -494,20 +501,20 @@ export const FacetGlassIntro = ({
           bevelEnabled: true,
           bevelThickness: bevel,
           bevelSize: bevel,
-          bevelSegments: 2,
-          curveSegments: 8,
+          bevelSegments: isMobile ? 1 : 2,
+          curveSegments: isMobile ? 4 : 8,
         });
         extrudeGeo.translate(0, 0, -depth * 0.5);
 
-        // Lush charcoal smoked-glass material with visible reflections & rims
+        // Lush charcoal smoked-glass material (lighter shader on mobile for 60fps!)
         const glassMat = new THREE.MeshPhysicalMaterial({
           color: 0x1a1a20,
           roughness: 0.34,
           metalness: 0.05,
-          clearcoat: 0.72,
+          clearcoat: isMobile ? 0.58 : 0.72,
           clearcoatRoughness: 0.14,
           specularIntensity: 0.72,
-          iridescence: 0.55,
+          iridescence: isMobile ? 0 : 0.55,
           iridescenceIOR: 1.3,
           iridescenceThicknessRange: [250, 650],
           envMapIntensity: 1.05,
@@ -687,7 +694,8 @@ export const FacetGlassIntro = ({
     window.addEventListener("resize", buildScene);
 
     let rafId = 0;
-    let lastTime = performance.now();
+    const startTime = performance.now();
+    let lastTime = startTime;
     const qRot = new THREE.Quaternion();
     const eRot = new THREE.Euler();
     const qHover = new THREE.Quaternion();
@@ -695,6 +703,7 @@ export const FacetGlassIntro = ({
     const animate = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
+      const elapsedSec = (now - startTime) * 0.001;
 
       const pp = scrollProgressRef.current;
 
@@ -787,18 +796,24 @@ export const FacetGlassIntro = ({
         s.glassMat.iridescence += (targetIrid - s.glassMat.iridescence) * Math.min(1, dt * 10);
         s.glassMat.envMapIntensity += (targetEnv - s.glassMat.envMapIntensity) * Math.min(1, dt * 10);
 
+        // Unhurried, cinematic load fly-in assembly (~1.65s + stagger) + scroll-driven shatter
+        const loadT = clamp((elapsedSec - 0.12 - s.stagger * 8.0) / 1.65, 0, 1);
+        const loadRem = 1 - easeOutBack(loadT);
+
         const shT = span(pp, 0.01 + s.stagger, 0.15 + s.stagger);
         const shEased = easeInCubic(shT);
 
-        const posX = s.centroid.x + s.flyDir.x * shEased;
+        const combined = loadRem * 1.15 + shEased;
+
+        const posX = s.centroid.x + s.flyDir.x * combined;
         const posY =
-          s.centroid.y + s.flyDir.y * shEased - 260 * scaleS * shEased * shEased;
-        const posZ = idleZ + s.zSpring + s.flyDir.z * shEased;
+          s.centroid.y + s.flyDir.y * combined - 260 * scaleS * shEased * shEased;
+        const posZ = idleZ + s.zSpring + s.flyDir.z * combined;
         s.group.position.set(posX, posY, posZ);
 
         eRot.set(s.rxSpring, s.rySpring, 0);
         qHover.setFromEuler(eRot);
-        qRot.setFromAxisAngle(s.rotAxis, s.rotAmount * shEased);
+        qRot.setFromAxisAngle(s.rotAxis, s.rotAmount * combined);
         s.group.quaternion.copy(qRot).multiply(qHover);
 
         s.group.visible = shT < 0.99;

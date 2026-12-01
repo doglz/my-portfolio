@@ -15,6 +15,11 @@ const Index = () => {
   const [contactOpen, setContactOpen] = useState(false);
 
   useEffect(() => {
+    // Use native hardware-accelerated momentum scrolling on touch/mobile devices to avoid lag
+    const isTouch =
+      window.matchMedia?.("(pointer: coarse)")?.matches || window.innerWidth < 768;
+    if (isTouch) return;
+
     const lenis = new Lenis({
       lerp: 0.1,
       smoothWheel: true,
