@@ -471,9 +471,13 @@ void main(){
     }
 
     let rafId = 0;
-    const loop = () => {
+    let lastTime = performance.now();
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
       if (isHeroVisible) {
-        p += (target - p) * 0.10;
+        const alpha = 1 - Math.exp(-dt * 12);
+        p += (target - p) * alpha;
         if (Math.abs(target - p) < 0.00005) p = target;
         renderFrame();
       }

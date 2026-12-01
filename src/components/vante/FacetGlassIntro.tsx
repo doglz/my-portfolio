@@ -520,6 +520,7 @@ export const FacetGlassIntro = ({
           envMapIntensity: 1.05,
         });
 
+        glassMat.customProgramCacheKey = () => "facet-smoked-glass-intro-v1";
         glassMat.onBeforeCompile = (shader) => {
           shader.uniforms.uCursor = cursorUniforms.uCursor;
           shader.uniforms.uCursorAlpha = cursorUniforms.uCursorAlpha;

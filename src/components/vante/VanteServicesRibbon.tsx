@@ -518,6 +518,8 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
     }
     window.addEventListener("resize", resize);
     resize();
+    // Pre-compile WebGL shaders once on mount so scrolling into #servicos never stutters
+    renderer.compile(scene, camera);
 
     let target = 0;
     let p = 0;
@@ -541,11 +543,15 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
     canvas.addEventListener("click", handleClick);
 
     let rafId = 0;
+    let lastTime = performance.now();
     const qRot = new THREE.Quaternion();
 
-    const render = () => {
+    const render = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
       if (active) {
-        p += (target - p) * 0.14;
+        const alpha = 1 - Math.exp(-dt * 14);
+        p += (target - p) * alpha;
         if (Math.abs(target - p) < 0.0001) p = target;
 
         // SERVIÇOS / DIGITAIS fades in & slides smoothly as you begin scrolling through #servicos
@@ -563,16 +569,16 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
           l2Ref.current.style.transform = `translate3d(${-run}vw, 0, 0)`;
         }
 
-        // Tightened range: no empty dead scroll before card 01 or after card 05 before 03 / CONTATO!
+        // Ensure the last service card completely exits (u > 1.06) by p = 1.0 so no piece lingers on mobile!
         const N = serviceCards.length;
         const spacing = 0.25;
-        const head = mix(0.06, 0.96 + (N - 1) * spacing, p);
+        const head = mix(0.06, 1.14 + (N - 1) * spacing, p);
 
         for (let i = 0; i < N; i++) {
           const card = serviceCards[i];
           const u = head - i * spacing; // 0 = enter bottom-right, 0.5 = center, 1 = exit top-left
 
-          if (u <= 0.0 || u >= 1.10) {
+          if (u <= 0.0 || u >= 1.06) {
             card.root.visible = false;
             continue;
           }
@@ -585,7 +591,7 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
           // Responsive horizontal travel proportional to viewport width so cards stay on-screen while shattering!
           const travelX = Math.max(visibleWAtCenter * 0.92, 4.2);
           const enterScale = ease(span(u, 0.0, 0.16));
-          const exitScale = 1 - ease(span(u, 0.86, 1.08));
+          const exitScale = 1 - ease(span(u, 0.80, 1.04));
           const smoothScale = Math.max(0.001, fitScale * enterScale * exitScale);
           card.root.scale.setScalar(smoothScale);
 

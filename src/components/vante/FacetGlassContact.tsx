@@ -8,6 +8,11 @@ interface FacetGlassContactProps {
 }
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOutBack = (t: number) => {
+  const c1 = 1.45;
+  const c3 = c1 + 1;
+  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+};
 type Pt = [number, number];
 type HoverBtn = "none" | "contact" | "instagram";
 
@@ -146,24 +151,24 @@ function drawContactCanvas(
   }
 
   // Eyebrow
-  const eyebrowSize = Math.max(10, Math.round(11.5 * S));
+  const eyebrowSize = Math.max(11, Math.round((isMobile ? 12.5 : 13) * S));
   ctx.font = `500 ${eyebrowSize}px "IBM Plex Mono", monospace`;
-  ctx.fillStyle = "rgba(244, 241, 234, 0.48)";
+  ctx.fillStyle = "rgba(244, 241, 234, 0.5)";
   ctx.textBaseline = "top";
   ctx.fillText(
-    isEn ? "03 / AVAILABLE FOR NEW PROJECTS" : "03 / DISPONÍVEL PARA NOVOS PROJETOS",
+    isEn ? "03 / DIRECT CONTACT" : "03 / CONTATO DIRETO",
     padX,
     padY
   );
 
-  // Headline (fitted cleanly inside panelW - padX * 2 on mobile & desktop)
+  // Larger, high-impact Headline fitted cleanly inside panelW - padX * 2
   const headSize = isMobile
-    ? Math.min(panelW * 0.084, panelH * 0.105)
-    : Math.min(panelW * 0.058, panelH * 0.20);
+    ? Math.min(panelW * 0.095, panelH * 0.125)
+    : Math.min(panelW * 0.068, panelH * 0.22);
   ctx.font = `500 ${headSize}px "Inter Tight", system-ui, sans-serif`;
   const line1 = isEn ? "Let\u2019s build something" : "Vamos construir algo";
   const line2 = isEn ? "sharp together." : "marcante juntos.";
-  const headTop = padY + eyebrowSize + (isMobile ? 20 : 28 * S);
+  const headTop = padY + eyebrowSize + (isMobile ? 22 : 26 * S);
 
   const grad = ctx.createLinearGradient(0, headTop, 0, headTop + headSize * 2.1);
   grad.addColorStop(0, "#f4f1ea");
@@ -172,12 +177,12 @@ function drawContactCanvas(
   ctx.fillText(line1, padX, headTop);
   ctx.fillText(line2, padX, headTop + headSize * 1.04);
 
-  // Subcopy (word-wrapped cleanly so it NEVER clips on the right edge)
-  const subSize = Math.max(12, Math.round((isMobile ? 13.5 : 16) * S));
+  // Larger word-wrapped Subcopy
+  const subSize = Math.max(14, Math.round((isMobile ? 16 : 19) * S));
   ctx.font = `400 ${subSize}px "Inter Tight", system-ui, sans-serif`;
-  ctx.fillStyle = "rgba(244, 241, 234, 0.58)";
+  ctx.fillStyle = "rgba(244, 241, 234, 0.65)";
   const subText = isEn
-    ? "Send a message directly and it arrives straight on my Discord."
+    ? "Send a message directly through the form and I will reply shortly."
     : "Envie uma mensagem direta pelo formulário e eu te respondo em breve.";
   const subWords = subText.split(" ");
   const subLines: string[] = [];
@@ -193,20 +198,20 @@ function drawContactCanvas(
   }
   if (curLine) subLines.push(curLine);
 
-  const subTop = headTop + headSize * 2.28;
+  const subTop = headTop + headSize * 2.26;
   subLines.slice(0, 3).forEach((l, i) => {
     ctx.fillText(l, padX, subTop + i * subSize * 1.48);
   });
 
-  // Embedded buttons inside the glass
-  const btnFontSize = Math.max(10, Math.round((isMobile ? 10.5 : 12) * S));
+  // Bigger, more prominent embedded buttons inside the glass
+  const btnFontSize = Math.max(12, Math.round((isMobile ? 13 : 13.5) * S));
   ctx.font = `500 ${btnFontSize}px "IBM Plex Mono", monospace`;
 
   const contactLabel = isEn ? "• LET'S TALK  →" : "• FALAR COMIGO  →";
   const igLabel = "INSTAGRAM  ↗";
 
-  const btnH = Math.max(36, Math.round(40 * S));
-  const btnPadX = Math.max(14, Math.round((isMobile ? 15 : 22) * S));
+  const btnH = Math.max(46, Math.round((isMobile ? 48 : 50) * S));
+  const btnPadX = Math.max(18, Math.round((isMobile ? 20 : 26) * S));
   const contactW = ctx.measureText(contactLabel).width + btnPadX * 2;
   const btnY = panelH - padY - btnH;
 
@@ -327,6 +332,10 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
       rxVel: number;
       ryVel: number;
       driftPhase: number;
+      flyDir: THREE.Vector3;
+      rotAxis: THREE.Vector3;
+      rotAmount: number;
+      stagger: number;
     }
 
     let shards: ShardObj[] = [];
@@ -472,6 +481,7 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
           envMapIntensity: 1.05,
         });
 
+        glassMat.customProgramCacheKey = () => "facet-smoked-glass-contact-v1";
         glassMat.onBeforeCompile = (shader) => {
           shader.uniforms.uCursor = cursorUniforms.uCursor;
           shader.uniforms.uCursorAlpha = cursorUniforms.uCursorAlpha;
@@ -520,6 +530,24 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
         group.add(faceMesh);
         slabGroup.add(group);
 
+        const dirX = cx / Math.max(panelW * 0.4, 1);
+        const dirY = cy / Math.max(panelH * 0.4, 1);
+        const flyDir = new THREE.Vector3(
+          dirX * panelW * 0.55 + (idx % 2 === 0 ? -70 : 70) * scaleS,
+          dirY * panelH * 0.42 - 160 * scaleS,
+          (340 + ((idx * 75) % 240)) * scaleS
+        );
+        const rotAxis = new THREE.Vector3(
+          (idx % 3) - 1 + 0.35,
+          ((idx + 1) % 3) - 1 - 0.25,
+          0.4 * (idx % 2 === 0 ? 1 : -1)
+        ).normalize();
+        const rotAmount = 1.6 + idx * 0.24;
+
+        // Start scattered so there is NEVER a flash of the assembled card before reveal!
+        group.position.set(cx + flyDir.x, cy + flyDir.y, flyDir.z);
+        group.quaternion.setFromAxisAngle(rotAxis, rotAmount);
+
         shards.push({
           group,
           glassMesh,
@@ -533,20 +561,32 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
           rxVel: 0,
           ryVel: 0,
           driftPhase: idx * 1.4,
+          flyDir,
+          rotAxis,
+          rotAmount,
+          stagger: idx * 0.08,
         });
       });
     }
 
     buildScene();
+    // Pre-compile WebGL shaders once on mount so scrolling into #contato never stutters
+    renderer.compile(scene, camera);
 
     let isVisible = false;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        isVisible = entries[0]?.isIntersecting ?? false;
-      },
-      { rootMargin: "150px" }
-    );
-    observer.observe(container);
+    let targetAssemble = 0;
+    let smoothAssemble = 0;
+
+    const readContactScroll = () => {
+      const rect = container.getBoundingClientRect();
+      const vh = window.innerHeight;
+      isVisible = rect.bottom > -80 && rect.top < vh + 120;
+      // 0 when below viewport -> 1 when comfortably in view; reverses smoothly when scrolling back up!
+      targetAssemble = clamp((vh - rect.top) / (vh * 0.68), 0, 1);
+    };
+    window.addEventListener("scroll", readContactScroll, { passive: true });
+    window.addEventListener("resize", readContactScroll);
+    readContactScroll();
 
     const pointerNDC = new THREE.Vector2(99, 99);
     const pointerNorm = new THREE.Vector2(0, 0);
@@ -629,12 +669,20 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
 
     let rafId = 0;
     let lastTime = performance.now();
+    const qRot = new THREE.Quaternion();
+    const eRot = new THREE.Euler();
+    const qHover = new THREE.Quaternion();
 
     const animate = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
       if (isVisible) {
+        const assembleAlpha = 1 - Math.exp(-dt * 14);
+        smoothAssemble += (targetAssemble - smoothAssemble) * assembleAlpha;
+        if (Math.abs(targetAssemble - smoothAssemble) < 0.0005) {
+          smoothAssemble = targetAssemble;
+        }
         const targetTiltY = pointerInside ? pointerNorm.x * 0.09 - 0.015 : 0;
         const rawTiltX = pointerInside ? -pointerNorm.y * 0.055 + 0.01 : 0;
         const targetTiltX = Math.max(-0.02, rawTiltX);
@@ -697,8 +745,21 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
           s.ryVel += ((targetRy - s.rySpring) * k - s.ryVel * c) * dt;
           s.rySpring += s.ryVel * dt;
 
-          s.group.position.set(s.centroid.x, s.centroid.y, idleZ + s.zSpring);
-          s.group.rotation.set(s.rxSpring, s.rySpring, 0);
+          // Reversible scroll-driven assembly (assembles scrolling down, shatters apart scrolling back up!)
+          const shardStart = s.stagger * 1.4;
+          const shardEnd = Math.min(1, shardStart + 0.65);
+          const localT = clamp((smoothAssemble - shardStart) / (shardEnd - shardStart), 0, 1);
+          const loadRem = 1 - easeOutBack(localT);
+
+          s.group.position.set(
+            s.centroid.x + s.flyDir.x * loadRem,
+            s.centroid.y + s.flyDir.y * loadRem,
+            idleZ + s.zSpring + s.flyDir.z * loadRem
+          );
+          eRot.set(s.rxSpring, s.rySpring, 0);
+          qHover.setFromEuler(eRot);
+          qRot.setFromAxisAngle(s.rotAxis, s.rotAmount * loadRem);
+          s.group.quaternion.copy(qRot).multiply(qHover);
 
           const targetIrid = isHovered ? 0.85 : 0.55;
           const targetEnv = isHovered ? 1.35 : 1.05;
@@ -716,7 +777,8 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
 
     return () => {
       cancelAnimationFrame(rafId);
-      observer.disconnect();
+      window.removeEventListener("scroll", readContactScroll);
+      window.removeEventListener("resize", readContactScroll);
       container.removeEventListener("pointermove", onPointerMove);
       container.removeEventListener("pointerleave", onPointerLeave);
       canvas.removeEventListener("click", onClick);
@@ -731,7 +793,7 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[380px] sm:h-[440px] md:h-[500px]"
+      className="relative w-full h-[430px] sm:h-[460px] md:h-[500px]"
     >
       <canvas ref={canvasRef} className="w-full h-full block" />
     </div>
