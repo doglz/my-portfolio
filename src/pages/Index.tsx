@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Lenis from "lenis";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { VanteStudioBackdrop } from "@/components/vante/VanteStudioBackdrop";
 import { VanteHeader } from "@/components/vante/VanteHeader";
@@ -12,6 +13,31 @@ const Index = () => {
   const { language } = useLanguage();
   const isEn = language === "en";
   const [contactOpen, setContactOpen] = useState(false);
+
+  useEffect(() => {
+    // Single clean Lenis instance on desktop for buttery, natural wheel inertia (native momentum on touch)
+    const isTouch =
+      window.matchMedia?.("(pointer: coarse)")?.matches || window.innerWidth < 768;
+    if (isTouch) return;
+
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 0.85,
+    });
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, []);
 
   const openContact = () => setContactOpen(true);
 

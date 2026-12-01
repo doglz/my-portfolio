@@ -30,47 +30,49 @@ export const VanteAboutAndServices = ({
             </div>
           </FadeIn>
 
-          {/* Vertically centered editorial statement */}
-          <div className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end py-4">
-            <FadeIn y={22} className="lg:col-span-7">
-              <h2
-                className="font-normal tracking-[-0.04em] leading-[1.06] text-[#f4f1ea]"
-                style={{ fontSize: "clamp(1.95rem, 4vw, 3.7rem)" }}
-              >
-                {isEn
-                  ? "Turning ideas into quiet, fast, and conversion-ready digital products."
-                  : "Transformando ideias em produtos digitais rápidos, precisos e prontos para converter."}
-              </h2>
-            </FadeIn>
-
-            <FadeIn delay={0.08} y={22} className="lg:col-span-5 flex flex-col gap-5">
-              <p className="text-[14.5px] md:text-[15.5px] leading-[1.65] text-[#8d8b86]">
-                {isEn
-                  ? "Over three years crafting modern landing pages and React/TypeScript interfaces with clean architecture, refined motion, and measurable performance."
-                  : "Mais de três anos desenhando e desenvolvendo landing pages e interfaces em React e TypeScript com arquitetura limpa, movimento fluido e performance real."}
-              </p>
-
-              <p className="text-[14.5px] md:text-[15.5px] leading-[1.65] text-[#8d8b86]">
-                {isEn
-                  ? "From strategy and UI/UX direction to production-ready code and SEO, every detail is engineered to make your brand stand out and convert from the very first scroll."
-                  : "Da estratégia e direção de UI/UX até o código final otimizado para SEO e velocidade, cada detalhe é pensado para destacar sua marca e converter desde o primeiro segundo."}
-              </p>
-
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={onOpenContact}
-                  className="inline-flex items-center gap-2 font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] pb-[5px] border-b border-[rgba(244,241,234,0.3)] hover:border-[#f4f1ea] transition-colors cursor-pointer"
+          {/* Vertically centered editorial statement + 4 3D smoked-glass stat cards grouped cleanly */}
+          <div className="my-auto flex flex-col gap-10 lg:gap-12 py-4">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
+              <FadeIn y={22} className="lg:col-span-7">
+                <h2
+                  className="font-normal tracking-[-0.04em] leading-[1.06] text-[#f4f1ea]"
+                  style={{ fontSize: "clamp(1.95rem, 4vw, 3.7rem)" }}
                 >
-                  <span>{isEn ? "Start a conversation" : "Iniciar conversa"}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </FadeIn>
-          </div>
+                  {isEn
+                    ? "Turning ideas into quiet, fast, and conversion-ready digital products."
+                    : "Transformando ideias em produtos digitais rápidos, precisos e prontos para converter."}
+                </h2>
+              </FadeIn>
 
-          {/* Real 3D Extruded Smoked-Glass Facet Stat Cards (each diagonally fractured in a different direction) */}
-          <FacetGlassStats />
+              <FadeIn delay={0.08} y={22} className="lg:col-span-5 flex flex-col gap-5">
+                <p className="text-[14.5px] md:text-[15.5px] leading-[1.65] text-[#8d8b86]">
+                  {isEn
+                    ? "Over three years crafting modern landing pages and React/TypeScript interfaces with clean architecture, refined motion, and measurable performance."
+                    : "Mais de três anos desenhando e desenvolvendo landing pages e interfaces em React e TypeScript com arquitetura limpa, movimento fluido e performance real."}
+                </p>
+
+                <p className="text-[14.5px] md:text-[15.5px] leading-[1.65] text-[#8d8b86]">
+                  {isEn
+                    ? "From strategy and UI/UX direction to production-ready code and SEO, every detail is engineered to make your brand stand out and convert from the very first scroll."
+                    : "Da estratégia e direção de UI/UX até o código final otimizado para SEO e velocidade, cada detalhe é pensado para destacar sua marca e converter desde o primeiro segundo."}
+                </p>
+
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={onOpenContact}
+                    className="inline-flex items-center gap-2 font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] pb-[5px] border-b border-[rgba(244,241,234,0.3)] hover:border-[#f4f1ea] transition-colors cursor-pointer"
+                  >
+                    <span>{isEn ? "Start a conversation" : "Iniciar conversa"}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </FadeIn>
+            </div>
+
+            {/* Real 3D Extruded Smoked-Glass Stat Cards */}
+            <FacetGlassStats />
+          </div>
         </div>
       </section>
 

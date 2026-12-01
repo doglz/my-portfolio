@@ -402,18 +402,18 @@ export const FacetGlassStats = () => {
         const faceMesh = new THREE.Mesh(faceGeo, faceMat);
         faceMesh.position.z = depth * 0.5 + bevel + 0.6;
 
-        const spreadX = (col - (cols - 1) / 2) * (cardW * 0.55 + 70);
+        const spreadX = (col - (cols - 1) / 2) * (cardW * 0.72 + 95);
         const flyDir = new THREE.Vector3(
-          spreadX + (cardIdx % 2 === 0 ? -45 : 45),
-          (cardIdx % 2 === 0 ? -1 : 1) * (cardH * 0.45 + 55) - 70,
-          260 + (cardIdx % 2) * 110
+          spreadX + (cardIdx % 2 === 0 ? -65 : 65),
+          (cardIdx % 2 === 0 ? -1 : 1) * (cardH * 0.65 + 75) - 90,
+          340 + (cardIdx % 2) * 130
         );
         const rotAxis = new THREE.Vector3(
           cardIdx % 2 === 0 ? 0.65 : -0.55,
           col < cols / 2 ? 0.72 : -0.72,
           cardIdx % 2 === 0 ? -0.35 : 0.35
         ).normalize();
-        const rotAmount = 1.45 + (cardIdx % 2) * 0.3;
+        const rotAmount = 1.65 + (cardIdx % 2) * 0.35;
 
         const group = new THREE.Group();
         // Start scattered & hidden until user scrolls into #sobre
@@ -440,7 +440,7 @@ export const FacetGlassStats = () => {
           flyDir,
           rotAxis,
           rotAmount,
-          stagger: cardIdx * 0.11,
+          stagger: cardIdx * 0.14,
         });
       });
     }
@@ -468,8 +468,8 @@ export const FacetGlassStats = () => {
       const rect = container.getBoundingClientRect();
       const vh = window.innerHeight;
       isVisible = rect.bottom > -80 && rect.top < vh + 120;
-      // 0 when below viewport -> 1 when cards sit nicely in view; reverses when scrolling up!
-      targetAssemble = clamp((vh - rect.top) / (vh * 0.62), 0, 1);
+      // Assemble fully as soon as #sobre is framed in view (rect.top <= 72% of vh), and reverse when scrolling back up!
+      targetAssemble = clamp((vh * 1.02 - rect.top) / (vh * 0.30), 0, 1);
     };
     window.addEventListener("scroll", readStatsScroll, { passive: true });
     window.addEventListener("resize", readStatsScroll);
@@ -512,8 +512,8 @@ export const FacetGlassStats = () => {
       lastTime = now;
 
       if (isVisible) {
-        // Slower, cinematic arrival as the 4 glass pieces fly in and settle
-        const assembleAlpha = 1 - Math.exp(-dt * 4.2);
+        // Unhurried, cinematic arrival as the 4 glass pieces glide in and settle
+        const assembleAlpha = 1 - Math.exp(-dt * 2.6);
         smoothAssemble += (targetAssemble - smoothAssemble) * assembleAlpha;
         if (Math.abs(targetAssemble - smoothAssemble) < 0.0005) {
           smoothAssemble = targetAssemble;
@@ -523,7 +523,7 @@ export const FacetGlassStats = () => {
         cursorUniforms.uCursorAlpha.value = cursorAlpha;
 
         hoveredShard = null;
-        if (pointerInside && smoothAssemble > 0.85) {
+        if (pointerInside && smoothAssemble > 0.78) {
           raycaster.setFromCamera(pointerNDC, camera);
           const hits = raycaster.intersectObjects(
             shards.map((s) => s.faceMesh),
@@ -563,7 +563,7 @@ export const FacetGlassStats = () => {
           s.rySpring += s.ryVel * dt;
 
           const shardStart = s.stagger;
-          const shardEnd = Math.min(1, shardStart + 0.62);
+          const shardEnd = Math.min(1, shardStart + 0.58);
           const localT = clamp((smoothAssemble - shardStart) / (shardEnd - shardStart), 0, 1);
           const loadRem = 1 - easeOutBack(localT);
 

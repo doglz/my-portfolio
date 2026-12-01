@@ -593,8 +593,8 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
       const rect = container.getBoundingClientRect();
       const vh = window.innerHeight;
       isVisible = rect.bottom > -80 && rect.top < vh + 120;
-      // 0 when below viewport -> 1 when comfortably in view; reverses smoothly when scrolling back up!
-      targetAssemble = clamp((vh - rect.top) / (vh * 0.68), 0, 1);
+      // Stay scattered until the card enters clearly into view (rect.top < 78% vh), then assemble smoothly to centered!
+      targetAssemble = clamp((vh * 0.78 - rect.top) / (vh * 0.50), 0, 1);
     };
     window.addEventListener("scroll", readContactScroll, { passive: true });
     window.addEventListener("resize", readContactScroll);
@@ -690,7 +690,8 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
       lastTime = now;
 
       if (isVisible) {
-        const assembleAlpha = 1 - Math.exp(-dt * 14);
+        // Slow, cinematic ~1.4s assembly right in front of the user when reaching #contato
+        const assembleAlpha = 1 - Math.exp(-dt * 1.8);
         smoothAssemble += (targetAssemble - smoothAssemble) * assembleAlpha;
         if (Math.abs(targetAssemble - smoothAssemble) < 0.0005) {
           smoothAssemble = targetAssemble;
@@ -758,11 +759,12 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
           s.rySpring += s.ryVel * dt;
 
           // Reversible scroll-driven assembly (assembles scrolling down, shatters apart scrolling back up!)
-          const shardStart = s.stagger * 1.4;
-          const shardEnd = Math.min(1, shardStart + 0.65);
+          const shardStart = s.stagger * 1.6;
+          const shardEnd = Math.min(1, shardStart + 0.62);
           const localT = clamp((smoothAssemble - shardStart) / (shardEnd - shardStart), 0, 1);
           const loadRem = 1 - easeOutBack(localT);
 
+          s.group.visible = localT > 0.01;
           s.group.position.set(
             s.centroid.x + s.flyDir.x * loadRem,
             s.centroid.y + s.flyDir.y * loadRem,

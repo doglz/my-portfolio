@@ -464,9 +464,8 @@ void main(){
         return;
       }
 
-      // Non-linear pacing: fast through far edges, slow & readable across the center showcase!
-      const rawPr = span(pp, RIB_A, RIB_B);
-      const pr = rawPr - Math.sin(rawPr * Math.PI * 2) * 0.055;
+      // Steady, calm pacing across all 7 projects (no middle speed-up)
+      const pr = span(pp, RIB_A, RIB_B);
       const startHead = PATH_L * 0.18;
       const endHead = PATH_L * 0.82 + (cards.length - 1) * STEP;
       const head = mix(startHead, endHead, pr);
@@ -487,7 +486,7 @@ void main(){
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       if (isHeroVisible) {
-        const alpha = 1 - Math.exp(-dt * 12);
+        const alpha = 1 - Math.exp(-dt * 9);
         p += (target - p) * alpha;
         if (Math.abs(target - p) < 0.00005) p = target;
         renderFrame();
@@ -577,7 +576,7 @@ void main(){
   }
 
   return (
-    <div id="track" ref={trackRef} className="relative h-[440vh]">
+    <div id="track" ref={trackRef} className="relative h-[720vh]">
       <section
         ref={stageRef}
         className="sticky top-0 h-screen h-[100svh] overflow-hidden bg-transparent select-none"

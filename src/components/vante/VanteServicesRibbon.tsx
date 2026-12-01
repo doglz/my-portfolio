@@ -562,7 +562,7 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       if (active) {
-        const alpha = 1 - Math.exp(-dt * 14);
+        const alpha = 1 - Math.exp(-dt * 9);
         p += (target - p) * alpha;
         if (Math.abs(target - p) < 0.0001) p = target;
 
@@ -781,7 +781,7 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
 
   return (
     <section id="servicos" className="relative bg-transparent">
-      <div ref={trackRef} className="relative h-[270vh]">
+      <div ref={trackRef} className="relative h-[480vh]">
         <div className="sticky top-0 h-screen h-[100svh] overflow-hidden bg-transparent select-none">
           {/* Top section label */}
           <div className="relative z-20 w-full max-w-[1380px] mx-auto px-[18px] md:px-[32px] pt-[84px] md:pt-[92px]">
