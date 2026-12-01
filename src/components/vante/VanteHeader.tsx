@@ -50,18 +50,22 @@ export const VanteHeader = ({ onOpenContact }: VanteHeaderProps) => {
       }`}
     >
       <div className="relative flex items-center justify-between px-[18px] md:px-[32px] h-[64px] md:h-[74px]">
-        {/* Brand Logo */}
+        {/* Brand Logo — chevron mark integrated as the 'A' in DOUGLAS */}
         <a
           href="#"
-          className="flex items-center gap-[9px] text-[17px] md:text-[19px] font-semibold tracking-[0.09em] text-[#f4f1ea]"
+          aria-label="Douglas"
+          className="inline-flex items-baseline text-[17px] md:text-[19px] font-semibold tracking-[0.09em] text-[#f4f1ea] leading-none"
         >
+          <span>DOUGL</span>
           <svg
             viewBox="0 0 22 18"
-            className="w-[20px] h-[16px] md:w-[22px] md:h-[18px] fill-[#f4f1ea]"
+            aria-hidden="true"
+            className="inline-block w-[0.88em] h-[0.72em] mx-[0.03em] fill-[#f4f1ea] align-baseline translate-y-[0.01em]"
           >
             <path d="M11 0l11 18h-6.200L11 9.600 6.200 18H0z" />
           </svg>
-          DOUGLAS
+          <span className="sr-only">A</span>
+          <span>S</span>
         </a>
 
         {/* Center CTA (desktop) */}

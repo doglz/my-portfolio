@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -153,6 +153,21 @@ export const FacetGlassStats = () => {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [fallbackMode, setFallbackMode] = useState(false);
+
+  const statsList = isEn
+    ? [
+        { num: "+03", label: "YEARS OF EXPERIENCE" },
+        { num: "REACT", label: "TYPESCRIPT & WEBGL" },
+        { num: "100%", label: "RESPONSIVE & FAST" },
+        { num: "UI/UX", label: "DESIGN & CONVERSION" },
+      ]
+    : [
+        { num: "+03", label: "ANOS DE EXPERIÊNCIA" },
+        { num: "REACT", label: "TYPESCRIPT & WEBGL" },
+        { num: "100%", label: "RESPONSIVO E VELOZ" },
+        { num: "UI/UX", label: "DESIGN E CONVERSÃO" },
+      ];
 
   useEffect(() => {
     const container = containerRef.current;
@@ -183,7 +198,12 @@ export const FacetGlassStats = () => {
         powerPreference: "high-performance",
       });
     } catch {
-      return;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+      } catch {
+        setFallbackMode(true);
+        return;
+      }
     }
 
     renderer.setClearColor(0x000000, 0);
@@ -426,10 +446,19 @@ export const FacetGlassStats = () => {
     }
 
     buildScene();
-    // Pre-compile WebGL shaders once on mount so scrolling into #sobre never stutters
-    for (const s of shards) s.group.visible = true;
-    renderer.compile(scene, camera);
-    for (const s of shards) s.group.visible = false;
+    // Stagger WebGL shader pre-compilation so multiple contexts never spike GPU on mount
+    const compileTimer = window.setTimeout(() => {
+      try {
+        const prevVis = shards.map((s) => s.group.visible);
+        for (const s of shards) s.group.visible = true;
+        renderer.compile(scene, camera);
+        shards.forEach((s, i) => {
+          s.group.visible = prevVis[i];
+        });
+      } catch {
+        // Ignore if context was lost
+      }
+    }, 400);
 
     let isVisible = false;
     let targetAssemble = 0;
@@ -562,6 +591,7 @@ export const FacetGlassStats = () => {
     rafId = requestAnimationFrame(animate);
 
     return () => {
+      window.clearTimeout(compileTimer);
       cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", readStatsScroll);
       window.removeEventListener("resize", readStatsScroll);
@@ -574,6 +604,26 @@ export const FacetGlassStats = () => {
       renderer.dispose();
     };
   }, [isEn]);
+
+  if (fallbackMode) {
+    return (
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 md:gap-5 w-full">
+        {statsList.map((stat) => (
+          <div
+            key={stat.num}
+            className="rounded-2xl border border-[rgba(244,241,234,0.14)] bg-[#141418]/80 backdrop-blur-md p-5 md:p-6 flex flex-col justify-between min-h-[124px] md:min-h-[146px]"
+          >
+            <div className="text-[32px] md:text-[40px] font-medium tracking-[-0.03em] text-[#f4f1ea] leading-none">
+              {stat.num}
+            </div>
+            <div className="font-vante-mono text-[10px] md:text-[10.5px] uppercase tracking-[0.12em] text-[#8d8b86] mt-4">
+              {stat.label}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { FacetGlassIntro } from "./FacetGlassIntro";
@@ -217,6 +217,7 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const l1Ref = useRef<HTMLDivElement>(null);
   const l2Ref = useRef<HTMLDivElement>(null);
+  const [webglFallback, setWebglFallback] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -225,12 +226,22 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
     if (!canvas || !track || !stage) return;
 
     const isMobileInit = window.innerWidth < 768;
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: !isMobileInit,
-      alpha: true,
-      powerPreference: "high-performance",
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: !isMobileInit,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+      } catch {
+        setWebglFallback(true);
+        return;
+      }
+    }
     renderer.setClearColor(0, 0);
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     const scene = new THREE.Scene();
@@ -500,8 +511,70 @@ void main(){
   }, [isEn]);
 
   const scrollToRibbon = () => {
+    if (webglFallback) {
+      document.getElementById("projetos-fallback")?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
     window.scrollTo({ top: window.innerHeight * 0.85, behavior: "smooth" });
   };
+
+  if (webglFallback) {
+    return (
+      <div className="relative">
+        <FacetGlassIntro
+          scrollProgressRef={scrollProgressRef}
+          onOpenContact={onOpenContact}
+          onScrollToProjects={scrollToRibbon}
+        />
+        <section
+          id="projetos-fallback"
+          className="relative z-10 w-full max-w-[1380px] mx-auto px-[18px] md:px-[32px] py-16 md:py-24"
+        >
+          <div className="flex items-center justify-between pb-4 mb-10 border-b border-[rgba(244,241,234,0.14)] font-vante-mono text-[11px] uppercase tracking-[0.12em] text-[#8d8b86]">
+            <span>{isEn ? "SELECTED WORK" : "MEUS PROJETOS"}</span>
+            <span>01 — 07</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {WORK.map((item) => (
+              <a
+                key={item.num}
+                href={item.url}
+                target={item.url.startsWith("http") ? "_blank" : undefined}
+                rel={item.url.startsWith("http") ? "noopener noreferrer" : undefined}
+                onClick={
+                  item.url === "#contato"
+                    ? (e) => {
+                        e.preventDefault();
+                        onOpenContact();
+                      }
+                    : undefined
+                }
+                className="group rounded-2xl border border-[rgba(244,241,234,0.14)] bg-[#141418]/80 backdrop-blur-xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-[rgba(244,241,234,0.3)] flex flex-col"
+              >
+                <div className="flex items-center justify-between px-4 py-3 font-vante-mono text-[11px] text-[#8d8b86]">
+                  <span>
+                    {item.num} — <strong className="text-[#f4f1ea] font-medium">{item.title}</strong>
+                  </span>
+                  <span>{item.date}</span>
+                </div>
+                <div className="px-3">
+                  <img
+                    src={item.src}
+                    alt={item.title}
+                    loading="lazy"
+                    className="w-full aspect-[16/10] object-cover object-top rounded-xl"
+                  />
+                </div>
+                <p className="px-4 py-3.5 text-[13px] text-[#8d8b86] leading-relaxed">
+                  {isEn ? item.descEn : item.descPt}
+                </p>
+              </a>
+            ))}
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div id="track" ref={trackRef} className="relative h-[440vh]">

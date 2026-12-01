@@ -322,8 +322,12 @@ export const FacetGlassIntro = ({
         powerPreference: "high-performance",
       });
     } catch {
-      setFallbackMode(true);
-      return;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+      } catch {
+        setFallbackMode(true);
+        return;
+      }
     }
 
     renderer.setClearColor(0x000000, 0);
@@ -841,37 +845,67 @@ export const FacetGlassIntro = ({
 
   if (fallbackMode) {
     return (
-      <div className="absolute inset-0 z-20 flex items-center justify-center px-6 bg-[#0a0a0b]">
-        <div className="w-full max-w-4xl rounded-2xl border border-[rgba(244,241,234,0.16)] bg-[#141418] p-8 sm:p-14">
-          <p className="font-vante-mono text-[11px] uppercase tracking-[0.16em] text-[#8d8b86] mb-4">
-            {isEn ? "FRONT-END DEVELOPER • UI/UX" : "DESENVOLVEDOR FRONT-END • UI/UX"}
-          </p>
-          <h1
-            className="font-normal tracking-[-0.045em] leading-[1.02] text-[#f4f1ea] mb-5"
-            style={{ fontSize: "clamp(2.4rem, 6vw, 4.8rem)" }}
+      <div className="relative z-20 w-full min-h-[100svh] flex items-center justify-center px-5 sm:px-8 pt-24 pb-12">
+        <div
+          className="relative w-full max-w-4xl rounded-2xl border border-[rgba(244,241,234,0.18)] p-8 sm:p-14 overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.75)] backdrop-blur-2xl"
+          style={{
+            background:
+              "linear-gradient(145deg, rgba(32,32,40,0.86) 0%, rgba(18,18,23,0.92) 55%, rgba(12,12,16,0.96) 100%)",
+          }}
+        >
+          {/* Specular top bevel sheen + lavender smoked-glass glow */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+          <div
+            className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full opacity-35"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(168,150,255,0.28) 0%, transparent 70%)",
+            }}
+          />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1000 500"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 w-full h-full opacity-20"
           >
-            {isEn ? "Hi, I\u2019m Douglas." : "Oi, eu sou o Douglas."}
-          </h1>
-          <p className="max-w-lg text-sm sm:text-base text-[#8d8b86] mb-8 leading-relaxed">
-            {isEn
-              ? "Building modern, fast, and scalable interfaces, high-converting landing pages & digital products."
-              : "Criando interfaces modernas, rápidas e escaláveis, landing pages que vendem e produtos digitais."}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={onScrollToProjects}
-              className="h-[40px] px-6 rounded-md border border-[rgba(244,241,234,0.4)] bg-[#1a1a1f] font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] cursor-pointer"
+            <path
+              d="M270 0 L410 245 L330 500 M550 0 L510 220 L740 240 L840 0 M410 245 L510 220 M740 240 L670 500"
+              fill="none"
+              stroke="#f4f1ea"
+              strokeWidth="1.2"
+            />
+          </svg>
+          <div className="relative z-10">
+            <p className="font-vante-mono text-[11px] uppercase tracking-[0.16em] text-[#8d8b86] mb-4">
+              {isEn ? "FRONT-END DEVELOPER • UI/UX" : "DESENVOLVEDOR FRONT-END • UI/UX"}
+            </p>
+            <h1
+              className="font-normal tracking-[-0.045em] leading-[1.02] text-[#f4f1ea] mb-5"
+              style={{ fontSize: "clamp(2.4rem, 6vw, 4.8rem)" }}
             >
-              {isEn ? "Explore Work ↓" : "Ver Projetos ↓"}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenContact}
-              className="h-[40px] px-6 rounded-md border border-[rgba(244,241,234,0.2)] font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] cursor-pointer"
-            >
-              {isEn ? "Let\u2019s Talk →" : "Falar Comigo →"}
-            </button>
+              {isEn ? "Hi, I\u2019m Douglas." : "Oi, eu sou o Douglas."}
+            </h1>
+            <p className="max-w-lg text-sm sm:text-base text-[#8d8b86] mb-8 leading-relaxed">
+              {isEn
+                ? "Building modern, fast, and scalable interfaces, high-converting landing pages & digital products."
+                : "Criando interfaces modernas, rápidas e escaláveis, landing pages que vendem e produtos digitais."}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={onScrollToProjects}
+                className="h-[42px] px-6 rounded-md border border-[rgba(244,241,234,0.4)] bg-white/[0.06] hover:bg-white/[0.12] transition-colors font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] cursor-pointer"
+              >
+                {isEn ? "Explore Work ↓" : "Ver Projetos ↓"}
+              </button>
+              <button
+                type="button"
+                onClick={onOpenContact}
+                className="h-[42px] px-6 rounded-md border border-[rgba(244,241,234,0.2)] hover:border-[rgba(244,241,234,0.45)] transition-colors font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] cursor-pointer"
+              >
+                {isEn ? "Let\u2019s Talk →" : "Falar Comigo →"}
+              </button>
+            </div>
           </div>
         </div>
       </div>

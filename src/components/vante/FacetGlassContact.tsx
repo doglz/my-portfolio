@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -268,6 +268,7 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onOpenContactRef = useRef(onOpenContact);
   onOpenContactRef.current = onOpenContact;
+  const [fallbackMode, setFallbackMode] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -284,7 +285,12 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
         powerPreference: "high-performance",
       });
     } catch {
-      return;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+      } catch {
+        setFallbackMode(true);
+        return;
+      }
     }
 
     renderer.setClearColor(0x000000, 0);
@@ -570,8 +576,14 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
     }
 
     buildScene();
-    // Pre-compile WebGL shaders once on mount so scrolling into #contato never stutters
-    renderer.compile(scene, camera);
+    // Stagger WebGL shader pre-compilation so multiple contexts never spike GPU on mount
+    const compileTimer = window.setTimeout(() => {
+      try {
+        renderer.compile(scene, camera);
+      } catch {
+        // Ignore if context was lost
+      }
+    }, 1200);
 
     let isVisible = false;
     let targetAssemble = 0;
@@ -776,6 +788,7 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
     rafId = requestAnimationFrame(animate);
 
     return () => {
+      window.clearTimeout(compileTimer);
       cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", readContactScroll);
       window.removeEventListener("resize", readContactScroll);
@@ -789,6 +802,43 @@ export const FacetGlassContact = ({ onOpenContact }: FacetGlassContactProps) => 
       renderer.dispose();
     };
   }, [isEn]);
+
+  if (fallbackMode) {
+    return (
+      <div className="w-full max-w-[920px] mx-auto rounded-2xl border border-[rgba(244,241,234,0.14)] bg-[#141418]/80 backdrop-blur-xl p-8 md:p-12 flex flex-col gap-6">
+        <span className="font-vante-mono text-[11px] uppercase tracking-[0.14em] text-[#8d8b86]">
+          03 / {isEn ? "DIRECT CONTACT" : "CONTATO DIRETO"}
+        </span>
+        <h2 className="text-[32px] md:text-[52px] font-medium tracking-[-0.03em] leading-[1.06] text-[#f4f1ea]">
+          {isEn
+            ? "Let's build something remarkable together."
+            : "Vamos construir algo marcante juntos."}
+        </h2>
+        <p className="text-[15px] md:text-[17px] text-[#8d8b86] max-w-[520px] leading-relaxed">
+          {isEn
+            ? "Send a direct message through the form and I will get back to you shortly."
+            : "Envie uma mensagem direta pelo formulário e eu te respondo em breve."}
+        </p>
+        <div className="flex flex-wrap items-center gap-6 pt-2">
+          <button
+            type="button"
+            onClick={onOpenContact}
+            className="font-vante-mono text-[11.5px] uppercase tracking-[0.1em] text-[#f4f1ea] px-6 py-3.5 rounded-lg border border-[rgba(244,241,234,0.28)] bg-white/[0.04] hover:bg-white/[0.1] transition-colors cursor-pointer"
+          >
+            • {isEn ? "LET'S TALK" : "FALAR COMIGO"} →
+          </button>
+          <a
+            href="https://www.instagram.com/douglz.code/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-vante-mono text-[11.5px] uppercase tracking-[0.1em] text-[#f4f1ea]/85 pb-1.5 border-b border-[rgba(244,241,234,0.28)] hover:border-[#f4f1ea] transition-colors"
+          >
+            INSTAGRAM ↗
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

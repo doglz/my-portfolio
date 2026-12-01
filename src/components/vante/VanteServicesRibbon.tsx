@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -208,6 +208,7 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
   const l2Ref = useRef<HTMLDivElement>(null);
   const onOpenContactRef = useRef(onOpenContact);
   onOpenContactRef.current = onOpenContact;
+  const [webglFallback, setWebglFallback] = useState(false);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -310,7 +311,12 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
         powerPreference: "high-performance",
       });
     } catch {
-      return;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+      } catch {
+        setWebglFallback(true);
+        return;
+      }
     }
 
     renderer.setClearColor(0x000000, 0);
@@ -518,8 +524,14 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
     }
     window.addEventListener("resize", resize);
     resize();
-    // Pre-compile WebGL shaders once on mount so scrolling into #servicos never stutters
-    renderer.compile(scene, camera);
+    // Stagger WebGL shader pre-compilation so multiple contexts never spike GPU on mount
+    const compileTimer = window.setTimeout(() => {
+      try {
+        renderer.compile(scene, camera);
+      } catch {
+        // Ignore if context was lost
+      }
+    }, 800);
 
     let target = 0;
     let p = 0;
@@ -631,6 +643,7 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
     rafId = requestAnimationFrame(render);
 
     return () => {
+      window.clearTimeout(compileTimer);
       cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", readScroll);
       window.removeEventListener("resize", resize);
@@ -649,6 +662,122 @@ export const VanteServicesRibbon = ({ onOpenContact }: VanteServicesRibbonProps)
       renderer.dispose();
     };
   }, [isEn]);
+
+  if (webglFallback) {
+    const fallbackServices = isEn
+      ? [
+          {
+            id: "01",
+            title: "High-Converting Landing Pages",
+            tag: "CONVERSION",
+            desc: "Fast, strategic pages designed to communicate your offer with clarity, rank on Google, and turn visitors into leads.",
+            cta: "START PROJECT →",
+          },
+          {
+            id: "02",
+            title: "Front-end Engineering",
+            tag: "REACT / TS",
+            desc: "Clean, scalable, and ultra-responsive interfaces built with React, TypeScript, Tailwind CSS, and fluid motion.",
+            cta: "START PROJECT →",
+          },
+          {
+            id: "03",
+            title: "UI/UX Design & Prototyping",
+            tag: "FIGMA",
+            desc: "Minimalist, intentional layouts crafted for visual hierarchy, effortless reading, and smooth navigation on any device.",
+            cta: "START PROJECT →",
+          },
+          {
+            id: "04",
+            title: "Technical SEO & Performance",
+            tag: "LIGHTHOUSE",
+            desc: "Semantic structure, metadata optimization, and Core Web Vitals tuning so your site loads almost instantaneously.",
+            cta: "START PROJECT →",
+          },
+          {
+            id: "05",
+            title: "Web Systems & Automations",
+            tag: "INTEGRATIONS",
+            desc: "Custom lead forms, Discord and WhatsApp integrations, dashboards, and tailored web tools for your business.",
+            cta: "START PROJECT →",
+          },
+        ]
+      : [
+          {
+            id: "01",
+            title: "Landing Pages de Alta Conversão",
+            tag: "CONVERSÃO",
+            desc: "Páginas rápidas e estratégicas pensadas para comunicar sua oferta com clareza, ranquear no Google e gerar clientes.",
+            cta: "SOLICITAR →",
+          },
+          {
+            id: "02",
+            title: "Desenvolvimento Front-end",
+            tag: "REACT / TS",
+            desc: "Interfaces limpas, escaláveis e performáticas construídas com React, TypeScript, Tailwind CSS e animações fluidas.",
+            cta: "SOLICITAR →",
+          },
+          {
+            id: "03",
+            title: "UI/UX Design & Prototipagem",
+            tag: "FIGMA",
+            desc: "Layouts minimalistas e intencionais focados em hierarquia visual, leitura fluida e navegação impecável em qualquer tela.",
+            cta: "SOLICITAR →",
+          },
+          {
+            id: "04",
+            title: "SEO Técnico & Performance",
+            tag: "LIGHTHOUSE",
+            desc: "Estrutura semântica, carregamento instantâneo e boas práticas de busca para colocar seu negócio em destaque no Google.",
+            cta: "SOLICITAR →",
+          },
+          {
+            id: "05",
+            title: "Sistemas Web & Integrações",
+            tag: "AUTOMAÇÃO",
+            desc: "Formulários integrados ao Discord e WhatsApp, painéis sob medida e soluções web criadas para o seu fluxo.",
+            cta: "SOLICITAR →",
+          },
+        ];
+
+    return (
+      <section
+        id="servicos"
+        className="relative bg-transparent py-20 md:py-28 px-[18px] md:px-[32px]"
+      >
+        <div className="w-full max-w-[1380px] mx-auto">
+          <div className="flex items-center justify-between pb-4 mb-10 border-b border-[rgba(244,241,234,0.14)] font-vante-mono text-[11px] uppercase tracking-[0.12em] text-[#8d8b86]">
+            <span>02 / {isEn ? "SERVICES" : "SERVIÇOS"}</span>
+            <span>{isEn ? "CLICK ANY CARD TO START" : "CLIQUE EM QUALQUER SERVIÇO"}</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {fallbackServices.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={onOpenContact}
+                className="text-left group rounded-2xl border border-[rgba(244,241,234,0.14)] bg-[#141418]/80 backdrop-blur-xl p-6 md:p-7 flex flex-col justify-between gap-6 transition-all duration-300 hover:-translate-y-1 hover:border-[rgba(244,241,234,0.3)] cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between font-vante-mono text-[10.5px] uppercase tracking-[0.12em] text-[#8d8b86] pb-4 mb-5 border-b border-[rgba(244,241,234,0.1)]">
+                    <span>{s.id} / 05</span>
+                    <span className="text-[#f4f1ea]/75">{s.tag}</span>
+                  </div>
+                  <h3 className="text-[22px] font-medium tracking-[-0.02em] text-[#f4f1ea] leading-snug mb-3">
+                    {s.title}
+                  </h3>
+                  <p className="text-[14px] text-[#8d8b86] leading-relaxed">{s.desc}</p>
+                </div>
+                <span className="font-vante-mono text-[11px] uppercase tracking-[0.1em] text-[#f4f1ea] group-hover:translate-x-1 transition-transform inline-block">
+                  {s.cta}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="servicos" className="relative bg-transparent">
