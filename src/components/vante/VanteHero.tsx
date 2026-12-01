@@ -12,19 +12,79 @@ import projectRobuxStation from "@/assets/project-robux-station.png";
 import projectShardServices from "@/assets/project-shard-services.png";
 
 interface RibbonWorkItem {
+  num: string;
   title: string;
+  date: string;
+  descPt: string;
+  descEn: string;
   src: string;
   url: string;
 }
 
 const WORK: RibbonWorkItem[] = [
-  { title: "Cardappi", src: projectCardappi, url: "https://cardappi.com.br" },
-  { title: "Ficha Vital", src: projectFichaVital, url: "https://fichavital.com.br" },
-  { title: "Eternizze", src: projectEternizze, url: "https://eternizze.me" },
-  { title: "Nowas", src: projectNowas, url: "https://nowas-lp.vercel.app/" },
-  { title: "Baze Academy", src: projectBazeAcademy, url: "https://bazeacademy.com.br/barrasj/" },
-  { title: "Robux Station", src: projectRobuxStation, url: "https://robuxstationdc.com/" },
-  { title: "Shard Services", src: projectShardServices, url: "#projetos" },
+  {
+    num: "01",
+    title: "Cardappi",
+    date: "2025",
+    descPt: "Cardápio digital com IA, pedidos via QR Code e fidelidade para restaurantes.",
+    descEn: "AI digital menu with QR Code ordering and loyalty club for restaurants.",
+    src: projectCardappi,
+    url: "https://cardappi.com.br",
+  },
+  {
+    num: "02",
+    title: "Baze Academy",
+    date: "2025",
+    descPt: "Academia de jiu-jitsu com foco em SEO local e agendamento de aula grátis.",
+    descEn: "Jiu-jitsu academy built for local SEO and free trial class bookings.",
+    src: projectBazeAcademy,
+    url: "https://bazeacademy.com.br/barrasj/",
+  },
+  {
+    num: "03",
+    title: "Robux Station",
+    date: "2025",
+    descPt: "Loja de jogos com vitrine de produtos e captação integrada ao Discord.",
+    descEn: "Gaming store with product showcase and direct Discord lead capture.",
+    src: projectRobuxStation,
+    url: "https://robuxstationdc.com/",
+  },
+  {
+    num: "04",
+    title: "Nowas",
+    date: "2025",
+    descPt: "Marcenaria de alto padrão em São Paulo com foco em projetos sob medida.",
+    descEn: "High-end custom furniture studio in São Paulo focused on bespoke projects.",
+    src: projectNowas,
+    url: "https://nowas-lp.vercel.app/",
+  },
+  {
+    num: "05",
+    title: "Ficha Vital",
+    date: "2025",
+    descPt: "Ficha médica de emergência digital com acesso imediato via QR Code.",
+    descEn: "Digital emergency medical card with instant QR Code access.",
+    src: projectFichaVital,
+    url: "https://fichavital.com.br",
+  },
+  {
+    num: "06",
+    title: "Eternizze",
+    date: "2025",
+    descPt: "Plataforma para casais eternizarem fotos e histórias em uma página única.",
+    descEn: "Platform for couples to preserve memories and photos in one unique page.",
+    src: projectEternizze,
+    url: "https://eternizze.me",
+  },
+  {
+    num: "07",
+    title: "Shard Services",
+    date: "2024",
+    descPt: "Landing page escura de serviços digitais com foco em conversão rápida.",
+    descEn: "Dark digital services landing page engineered for fast conversion.",
+    src: projectShardServices,
+    url: "#contato",
+  },
 ];
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -32,6 +92,120 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => t * t * (3 - 2 * t);
 const out = (t: number) => 1 - (1 - t) ** 3;
 const span = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+
+// Transparent curved canvas: floating top date/title + clean rounded screenshot + floating bottom caption (ZERO boxy border!)
+function buildProjectCardCanvas(
+  img: HTMLImageElement,
+  item: RibbonWorkItem,
+  isEn: boolean
+): HTMLCanvasElement {
+  const W = 1280;
+  const H = 1020;
+  const topBarH = 92;
+  const botBarH = 148;
+  const imgAreaH = H - topBarH - botBarH;
+  const imgRadius = 28;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Floating Top Metadata (no box background!)
+  ctx.font = '500 32px "IBM Plex Mono", monospace';
+  ctx.textBaseline = "bottom";
+  ctx.fillStyle = "rgba(244, 241, 234, 0.52)";
+  ctx.fillText(`${item.num} —`, 8, topBarH - 22);
+
+  ctx.font = '500 40px "Inter Tight", system-ui, sans-serif';
+  ctx.fillStyle = "#f4f1ea";
+  ctx.fillText(item.title, 130, topBarH - 20);
+
+  ctx.font = '500 32px "IBM Plex Mono", monospace';
+  ctx.fillStyle = "rgba(244, 241, 234, 0.68)";
+  const dateW = ctx.measureText(item.date).width;
+  ctx.fillText(item.date, W - 8 - dateW, topBarH - 22);
+
+  // Rounded-corner clip for the project screenshot ONLY
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(imgRadius, topBarH);
+  ctx.lineTo(W - imgRadius, topBarH);
+  ctx.quadraticCurveTo(W, topBarH, W, topBarH + imgRadius);
+  ctx.lineTo(W, topBarH + imgAreaH - imgRadius);
+  ctx.quadraticCurveTo(W, topBarH + imgAreaH, W - imgRadius, topBarH + imgAreaH);
+  ctx.lineTo(imgRadius, topBarH + imgAreaH);
+  ctx.quadraticCurveTo(0, topBarH + imgAreaH, 0, topBarH + imgAreaH - imgRadius);
+  ctx.lineTo(0, topBarH + imgRadius);
+  ctx.quadraticCurveTo(0, topBarH, imgRadius, topBarH);
+  ctx.closePath();
+  ctx.clip();
+
+  const srcRatio = img.width / img.height;
+  const dstRatio = W / imgAreaH;
+  let sx = 0;
+  let sy = 0;
+  let sw = img.width;
+  let sh = img.height;
+  if (srcRatio > dstRatio) {
+    sw = img.height * dstRatio;
+    sx = (img.width - sw) * 0.5;
+  } else {
+    sh = img.width / dstRatio;
+    sy = 0;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, 0, topBarH, W, imgAreaH);
+  ctx.restore();
+
+  // Ultra-subtle hairline around the rounded image only
+  ctx.strokeStyle = "rgba(244, 241, 234, 0.16)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(imgRadius, topBarH + 1);
+  ctx.lineTo(W - imgRadius, topBarH + 1);
+  ctx.quadraticCurveTo(W - 1, topBarH + 1, W - 1, topBarH + imgRadius);
+  ctx.lineTo(W - 1, topBarH + imgAreaH - imgRadius);
+  ctx.quadraticCurveTo(W - 1, topBarH + imgAreaH - 1, W - imgRadius, topBarH + imgAreaH - 1);
+  ctx.lineTo(imgRadius, topBarH + imgAreaH - 1);
+  ctx.quadraticCurveTo(1, topBarH + imgAreaH - 1, 1, topBarH + imgAreaH - imgRadius);
+  ctx.lineTo(1, topBarH + imgRadius);
+  ctx.quadraticCurveTo(1, topBarH + 1, imgRadius, topBarH + 1);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Floating Bottom Description (no box background!)
+  const desc = isEn ? item.descEn : item.descPt;
+  ctx.font = '400 35px "Inter Tight", system-ui, sans-serif';
+  ctx.fillStyle = "rgba(244, 241, 234, 0.86)";
+  ctx.textBaseline = "top";
+
+  const maxDescW = W - 16;
+  const words = desc.split(" ");
+  const lines: string[] = [];
+  let current = "";
+  for (const w of words) {
+    const test = current ? `${current} ${w}` : w;
+    if (ctx.measureText(test).width > maxDescW) {
+      if (current) lines.push(current);
+      current = w;
+    } else {
+      current = test;
+    }
+  }
+  if (current) lines.push(current);
+
+  const shownLines = lines.slice(0, 2);
+  const lineHeight = 46;
+  const startY = topBarH + imgAreaH + 26;
+  shownLines.forEach((l, idx) => {
+    ctx.fillText(l, 8, startY + idx * lineHeight);
+  });
+
+  return canvas;
+}
 
 export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
   const { language } = useLanguage();
@@ -43,8 +217,6 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const l1Ref = useRef<HTMLDivElement>(null);
   const l2Ref = useRef<HTMLDivElement>(null);
-  const ruleRef = useRef<HTMLDivElement>(null);
-  const nameRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -80,12 +252,13 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
         const ph = mix(PH0, PH1, t);
         const cs = Math.cos(ph);
         const u = 2 * t - 1;
-        const depth = cs > 0 ? 6.2 + 17.8 * cs ** 0.9 : 6.2 + 2.6 * cs;
+        // Balanced curve: close & dramatic in the middle while fitting cleanly inside screen
+        const depth = cs > 0 ? 6.6 + 16.8 * cs ** 0.9 : 6.6 + 2.2 * cs;
         const edge = 0.84 + 0.5 * span(0.14 - t, 0, 0.14) + 0.8 * span(t, 0.84, 1);
         pts.push(
           new THREE.Vector3(
             edge * Math.sin(ph) * depth * 0.561,
-            0.5 * Math.sign(u) * Math.abs(u) ** 1.4 * depth * 0.63,
+            0.5 * Math.sign(u) * Math.abs(u) ** 1.4 * depth * 0.60,
             -depth
           )
         );
@@ -110,36 +283,24 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
       otVec.lerpVectors(pathT[i], pathT[i + 1], k).normalize();
     };
 
-    const CARD_W = 2.1;
-    const CARD_H = 1.32;
-    const GAP = 0.03;
+    // Card dimensions matching the 1280x1000 framed canvas (top date + screenshot + bottom description)
+    const CARD_W = 2.15;
+    const CARD_H = 1.68;
+    const GAP = 0.08;
     const STEP = CARD_W + GAP;
     const NX = 24;
     const NY = 3;
 
     const vs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-    const fs = `uniform sampler2D map;uniform vec2 cover;uniform float aspect,ready,radius;varying vec2 vUv;
+    const fs = `uniform sampler2D map;uniform float ready;varying vec2 vUv;
 void main(){
-  vec2 q=(abs(vUv-.5)-.5)*vec2(aspect,1.)+radius;
-  float d=length(max(q,0.))+min(max(q.x,q.y),0.)-radius;
-  float px=fwidth(d),a=1.-smoothstep(-px,px,d);
-  if(a<.01)discard;
-  vec2 uv=vUv;if(!gl_FrontFacing)uv.x=1.-uv.x;
-  vec3 c=mix(vec3(.075),texture2D(map,(uv-.5)*cover+.5).rgb,ready);
-  float edge=smoothstep(-.012-px,-.012,d);
-  gl_FragColor=vec4(mix(c,vec3(1.),edge*.12),a);
+  if(ready < .5) discard;
+  vec2 uv = vUv;
+  if(!gl_FrontFacing) uv.x = 1. - uv.x;
+  vec4 tex = texture2D(map, uv);
+  if(tex.a < .02) discard;
+  gl_FragColor = tex;
 }`;
-
-    interface GridRect {
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-      vw: number;
-      vh: number;
-      c: number;
-      r: number;
-    }
 
     interface CardObj {
       i: number;
@@ -149,15 +310,14 @@ void main(){
       geo: THREE.PlaneGeometry;
       mat: THREE.ShaderMaterial;
       mesh: THREE.Mesh;
-      rect: GridRect | null;
     }
 
-    const loader = new THREE.TextureLoader();
     const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    let disposed = false;
 
     const cards: CardObj[] = WORK.map((item, i) => {
       const geo = new THREE.PlaneGeometry(1, 1, NX, NY);
-      const placeholderTex = new THREE.DataTexture(new Uint8Array([19, 19, 21, 255]), 1, 1);
+      const placeholderTex = new THREE.DataTexture(new Uint8Array([19, 19, 23, 255]), 1, 1);
       placeholderTex.needsUpdate = true;
 
       const mat = new THREE.ShaderMaterial({
@@ -167,10 +327,9 @@ void main(){
         side: THREE.DoubleSide,
         uniforms: {
           map: { value: placeholderTex },
-          cover: { value: new THREE.Vector2(1, 1) },
           aspect: { value: CARD_W / CARD_H },
           ready: { value: 0 },
-          radius: { value: 0.018 },
+          radius: { value: 0.022 },
         },
       });
 
@@ -186,82 +345,47 @@ void main(){
         geo,
         mat,
         mesh,
-        rect: null,
       };
 
-      loader.load(item.src, (loadedTex) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        if (disposed) return;
+        const framedCanvas = buildProjectCardCanvas(img, item, isEn);
+        const loadedTex = new THREE.CanvasTexture(framedCanvas);
         loadedTex.colorSpace = THREE.NoColorSpace;
         loadedTex.minFilter = THREE.LinearMipmapLinearFilter;
         loadedTex.magFilter = THREE.LinearFilter;
         loadedTex.anisotropy = maxAnisotropy;
         loadedTex.needsUpdate = true;
 
-        const img = loadedTex.image as HTMLImageElement | undefined;
-        if (img && img.width && img.height) {
-          const ia = img.width / img.height;
-          const ca = CARD_W / CARD_H;
-          mat.uniforms.cover.value.set(ia > ca ? ca / ia : 1, ia > ca ? 1 : ia / ca);
-        }
-
         placeholderTex.dispose();
         cardObj.tex = loadedTex;
         mat.uniforms.map.value = loadedTex;
         mat.uniforms.ready.value = 1;
-      });
+      };
+      img.src = item.src;
 
       return cardObj;
     });
 
-    // Layout
-    const GZ = 8;
-    let W = 1;
-    let H = 1;
-    let asp = 1;
-    let cols = 3;
-    let rows = 2;
-    let tanH = 0.3153;
-
     function resize() {
-      W = window.innerWidth;
-      H = window.innerHeight;
-      asp = W / H;
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const asp = W / H;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(W, H, false);
       camera.aspect = asp;
-      camera.fov = asp < 16 / 9 ? (Math.atan(0.561 / asp) * 360) / Math.PI : FOV;
+      // Fits cleanly inside viewport on both desktop and mobile without shrinking too much or clipping
+      const computedFov = asp < 16 / 9 ? (Math.atan(0.561 / asp) * 360) / Math.PI : FOV;
+      camera.fov = Math.min(58, computedFov);
       camera.updateProjectionMatrix();
-      tanH = Math.tan((camera.fov * Math.PI) / 360);
-      cols = asp < 0.9 ? 2 : 3;
-      rows = asp < 0.9 ? 3 : 2;
     }
 
     window.addEventListener("resize", resize);
     resize();
     buildPath();
 
-    function grid(i: number): GridRect {
-      const vh = 2 * GZ * tanH;
-      const vw = vh * asp;
-      const gw = vw * (cols === 3 ? 0.74 : 0.88);
-      const gap = gw * 0.017;
-      const cw = (gw - gap * (cols - 1)) / cols;
-      const ch = cw / (CARD_W / CARD_H);
-      const gh = ch * rows + gap * 1.6 * (rows - 1);
-      const c = i % cols;
-      const r = Math.floor(i / cols);
-      return {
-        x: -gw / 2 + cw / 2 + c * (cw + gap),
-        y: gh / 2 - ch / 2 - r * (ch + gap * 1.6),
-        w: cw,
-        h: ch,
-        vw,
-        vh,
-        c,
-        r,
-      };
-    }
-
-    // Scroll
     let target = 0;
     let p = 0;
     let isHeroVisible = true;
@@ -297,152 +421,58 @@ void main(){
       pos.needsUpdate = true;
     }
 
-    function poseGrid(c: CardObj, q: number) {
-      const g = grid(c.i);
-      const pos = c.geo.attributes.position as THREE.BufferAttribute;
-      const dx = (g.c - (cols - 1) / 2) * 1.2;
-      const dy = g.r < rows / 2 ? 1 : -1;
-      const ox = dx * g.vw * 0.62 * (1 - q);
-      const oy = dy * g.vh * (g.c === 1 ? 0.95 : 0.34) * (1 - q);
-      const tilt = (1 - q) * 0.22 * (g.c - 1 || 0.5) * dy;
-      const cs = Math.cos(tilt);
-      const sn = Math.sin(tilt);
-      for (let iy = 0; iy <= NY; iy++) {
-        for (let ix = 0; ix <= NX; ix++) {
-          const k = iy * (NX + 1) + ix;
-          const x = (ix / NX - 0.5) * g.w;
-          const y = (0.5 - iy / NY) * g.h;
-          pos.setXYZ(
-            k,
-            g.x + ox + x * cs - y * sn,
-            g.y + oy + x * sn + y * cs,
-            -GZ - (1 - q) * 0.6 * Math.sin((ix / NX) * Math.PI)
-          );
-        }
-      }
-      pos.needsUpdate = true;
-      c.rect = g;
-    }
-
-    // Coordinated timeline: glass shatter (0.01..0.16) -> ribbon (0.12..0.62) -> grid -> disperse (0.82..0.98)
-    const RIB_A = 0.12;
-    const RIB_B = 0.62;
-    const EXIT_START = 0.82;
-    const EXIT_END = 0.98;
+    // Fast entry right after glass shatter -> slow, unhurried showcase across center -> brisk exit directly into #sobre!
+    const RIB_A = 0.09;
+    const RIB_B = 1.0;
 
     function renderFrame() {
       const pp = p;
       scrollProgressRef.current = pp;
 
-      const headlineIn = ease(span(pp, 0.08, 0.16));
-      const headlineOut = 1 - ease(span(pp, 0.50, 0.60));
+      const headlineIn = ease(span(pp, 0.06, 0.14));
+      const headlineOut = 1 - ease(span(pp, 0.86, 0.98));
       const headlineAlpha = headlineIn * headlineOut;
-      const rise = 1 - out(span(pp, 0.06, 0.16));
-      const run = mix(-50, 76, span(pp, 0.06, 0.60));
+      const rise = 1 - out(span(pp, 0.05, 0.15));
+      const run = mix(-44, 64, span(pp, 0.05, 0.98));
 
       if (l1Ref.current) {
         l1Ref.current.style.opacity = String(headlineAlpha);
-        l1Ref.current.style.transform = `translate3d(${run}vw,${rise * 24}vh,0)`;
+        l1Ref.current.style.transform = `translate3d(${run}vw,${rise * 22}vh,0)`;
       }
       if (l2Ref.current) {
         l2Ref.current.style.opacity = String(headlineAlpha);
-        l2Ref.current.style.transform = `translate3d(${-run}vw,${rise * 24}vh,0)`;
+        l2Ref.current.style.transform = `translate3d(${-run}vw,${rise * 22}vh,0)`;
       }
 
-      if (ruleRef.current) {
-        const ruleIn = ease(span(pp, 0.68, 0.78));
-        const ruleOut = 1 - ease(span(pp, EXIT_START, EXIT_START + 0.08));
-        ruleRef.current.style.transform = `scaleX(${ruleIn * ruleOut})`;
-        ruleRef.current.style.top = "50%";
-      }
-
-      // Skip ribbon GPU render while Facet glass intro is fully intact at p = 0
-      if (pp < 0.08) {
+      if (pp < 0.07) {
         for (const c of cards) {
           c.mesh.visible = false;
-          c.rect = null;
         }
         renderer.clear();
         return;
       }
 
-      const pr = span(pp, RIB_A, RIB_B);
-      const head = mix(0, PATH_L + cards.length * STEP, pr);
+      // Non-linear pacing: fast through far edges, slow & readable across the center showcase!
+      const rawPr = span(pp, RIB_A, RIB_B);
+      const pr = rawPr - Math.sin(rawPr * Math.PI * 2) * 0.055;
+      const startHead = PATH_L * 0.18;
+      const endHead = PATH_L * 0.82 + (cards.length - 1) * STEP;
+      const head = mix(startHead, endHead, pr);
+
       for (const c of cards) {
         const s = head - c.i * STEP;
-        const end = PATH_L - CARD_W;
-        if (s < end) {
-          c.mesh.visible = s > CARD_W;
-          c.rect = null;
-          if (c.mesh.visible) poseRibbon(c, head);
-        } else if (c.i < cols * rows) {
-          const st = mix(RIB_A, RIB_B, (end + c.i * STEP) / (PATH_L + cards.length * STEP));
-          const enterQ = out(span(pp, st, st + 0.10));
-          const exitDelay = (cols * rows - 1 - c.i) * 0.01;
-          const exitT = span(pp, EXIT_START + exitDelay, EXIT_END);
-          const exitQ = 1 - ease(exitT);
-          const q = enterQ * exitQ;
-          c.mesh.visible = q > 0.002;
-          if (c.mesh.visible) {
-            poseGrid(c, q);
-          } else {
-            c.rect = null;
-          }
-        } else {
-          c.mesh.visible = false;
-          c.rect = null;
-        }
+        const end = PATH_L - CARD_W * 0.4;
+        c.mesh.visible = s > CARD_W * 0.5 && s < end;
+        if (c.mesh.visible) poseRibbon(c, head);
       }
 
       renderer.render(scene, camera);
     }
 
-    const findHit = (clientX: number, clientY: number): CardObj | null => {
-      if (p <= 0.72 || p >= EXIT_START) return null;
-      const nx = clientX / W - 0.5;
-      const ny = 0.5 - clientY / H;
-      for (const c of cards) {
-        const g = c.rect;
-        if (!g) continue;
-        const x = nx * g.vw;
-        const y = ny * g.vh;
-        if (Math.abs(x - g.x) < g.w / 2 && Math.abs(y - g.y) < g.h / 2) {
-          return c;
-        }
-      }
-      return null;
-    };
-
-    const handlePointerMove = (e: PointerEvent) => {
-      const nameEl = nameRef.current;
-      if (!nameEl) return;
-      const hit = findHit(e.clientX, e.clientY);
-      stage.style.cursor = hit ? "pointer" : "";
-      nameEl.style.opacity = hit ? "1" : "0";
-      if (hit) {
-        nameEl.textContent = `${hit.title} ↗`;
-        nameEl.style.transform = `translate(${e.clientX + 14}px,${e.clientY + 16}px)`;
-      }
-    };
-
-    const handleClick = (e: MouseEvent) => {
-      const hit = findHit(e.clientX, e.clientY);
-      if (hit && hit.url) {
-        if (hit.url.startsWith("#")) {
-          document.querySelector(hit.url)?.scrollIntoView({ behavior: "smooth" });
-        } else {
-          window.open(hit.url, "_blank", "noopener,noreferrer");
-        }
-      }
-    };
-
-    stage.addEventListener("pointermove", handlePointerMove);
-    stage.addEventListener("click", handleClick);
-
     let rafId = 0;
     const loop = () => {
       if (isHeroVisible) {
-        p += (target - p) * 0.14;
+        p += (target - p) * 0.10;
         if (Math.abs(target - p) < 0.00005) p = target;
         renderFrame();
       }
@@ -451,11 +481,10 @@ void main(){
     rafId = requestAnimationFrame(loop);
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", readScroll);
-      stage.removeEventListener("pointermove", handlePointerMove);
-      stage.removeEventListener("click", handleClick);
       for (const c of cards) {
         c.tex.dispose();
         c.geo.dispose();
@@ -463,26 +492,26 @@ void main(){
       }
       renderer.dispose();
     };
-  }, []);
+  }, [isEn]);
 
   const scrollToRibbon = () => {
     window.scrollTo({ top: window.innerHeight * 0.85, behavior: "smooth" });
   };
 
   return (
-    <div id="track" ref={trackRef} className="relative h-[350vh]">
+    <div id="track" ref={trackRef} className="relative h-[440vh]">
       <section
         ref={stageRef}
-        className="sticky top-0 h-screen h-[100svh] overflow-hidden bg-[#050507] select-none"
+        className="sticky top-0 h-screen h-[100svh] overflow-hidden bg-transparent select-none"
       >
-        {/* Facet Smoked-Glass Shards Intro — shatters on scroll! */}
+        {/* Facet Smoked-Glass Shards Intro — shatters on scroll */}
         <FacetGlassIntro
           scrollProgressRef={scrollProgressRef}
           onOpenContact={onOpenContact}
           onScrollToProjects={scrollToRibbon}
         />
 
-        {/* Two-part opposite-sliding headline (appears right as glass shatters) */}
+        {/* Two-part opposite-sliding headline */}
         <div aria-hidden="true">
           <div
             ref={l1Ref}
@@ -510,23 +539,10 @@ void main(){
           </div>
         </div>
 
-        {/* Horizontal divider between settled grid rows */}
-        <div
-          ref={ruleRef}
-          className="pointer-events-none absolute left-[3.5vw] right-[3.5vw] top-1/2 h-px bg-[rgba(244,241,234,0.14)] origin-left"
-          style={{ transform: "scaleX(0)" }}
-        />
-
         {/* 3D Project Ribbon WebGL Canvas */}
         <canvas
           ref={canvasRef}
           className="absolute inset-0 w-full h-full block pointer-events-none z-10"
-        />
-
-        {/* Cursor hover pill for settled 3x2 grid */}
-        <div
-          ref={nameRef}
-          className="fixed left-0 top-0 px-[11px] py-[6px] bg-[#f4f1ea] text-[#0a0a0b] rounded-full text-[11.5px] font-semibold tracking-[0.04em] pointer-events-none opacity-0 transition-opacity duration-150 whitespace-nowrap z-40"
         />
       </section>
     </div>

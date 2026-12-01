@@ -33,14 +33,12 @@ export const VanteHeader = ({ onOpenContact }: VanteHeaderProps) => {
     ? [
         { label: "ABOUT", href: "#sobre", num: "01" },
         { label: "SERVICES", href: "#servicos", num: "02" },
-        { label: "PROJECTS", href: "#projetos", num: "03" },
-        { label: "CONTACT", href: "#contato", num: "04" },
+        { label: "CONTACT", href: "#contato", num: "03" },
       ]
     : [
         { label: "SOBRE", href: "#sobre", num: "01" },
         { label: "SERVIÇOS", href: "#servicos", num: "02" },
-        { label: "PROJETOS", href: "#projetos", num: "03" },
-        { label: "CONTATO", href: "#contato", num: "04" },
+        { label: "CONTATO", href: "#contato", num: "03" },
       ];
 
   return (
@@ -75,15 +73,14 @@ export const VanteHeader = ({ onOpenContact }: VanteHeaderProps) => {
           {isEn ? "START A PROJECT \u00A0→" : "INICIAR PROJETO \u00A0→"}
         </button>
 
-        {/* Right Nav Actions */}
-        <nav className="flex items-center gap-3 md:gap-5">
+        {/* Right Nav Actions — unified underline style */}
+        <nav className="flex items-center gap-5 md:gap-7">
           <button
             type="button"
             onClick={onOpenContact}
-            className="inline-flex items-center gap-2 h-[32px] px-4 rounded-full border border-[rgba(244,241,234,0.38)] bg-[#111114]/90 font-vante-mono text-[11px] tracking-[0.06em] text-[#f4f1ea] transition-colors duration-200 hover:border-[#f4f1ea] hover:bg-[#1a1a1f] cursor-pointer"
+            className="font-vante-mono text-[11px] md:text-[11.5px] tracking-[0.06em] text-[#f4f1ea] pb-[5px] border-b border-[rgba(244,241,234,0.22)] hover:border-[#f4f1ea] transition-colors cursor-pointer"
           >
-            <span className="w-[5px] h-[5px] rounded-full bg-[#f4f1ea]" />
-            <span>{isEn ? "LET'S TALK" : "FALAR COMIGO"}</span>
+            {isEn ? "LET'S TALK \u00A0→" : "FALAR COMIGO \u00A0→"}
           </button>
           <button
             type="button"

@@ -14,11 +14,15 @@ const span = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
 const easeInCubic = (t: number) => t * t * t;
 
 type Pt = [number, number];
+type HoverBtn = "none" | "projects" | "contact";
 
-// Inset a convex/simple polygon inward by `dist` along averaged edge normals
+interface ButtonRects {
+  projects: { uMin: number; uMax: number; vMin: number; vMax: number };
+  contact: { uMin: number; uMax: number; vMin: number; vMax: number };
+}
+
 function insetPolygon(pts: Pt[], dist: number): Pt[] {
   const n = pts.length;
-  // Compute signed area to determine winding (in our panel coords x right, y up)
   let area = 0;
   for (let i = 0; i < n; i++) {
     const [x1, y1] = pts[i];
@@ -58,7 +62,6 @@ function insetPolygon(pts: Pt[], dist: number): Pt[] {
   return out;
 }
 
-// Create a rounded THREE.Shape from polygon points
 function roundedShape(pts: Pt[], radius: number): THREE.Shape {
   const shape = new THREE.Shape();
   const n = pts.length;
@@ -90,29 +93,59 @@ function roundedShape(pts: Pt[], radius: number): THREE.Shape {
   return shape;
 }
 
-// Draw Douglas's hero content onto a crisp offscreen canvas mapped across all 5 glass shards
+function fillRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// Draw Douglas's hero content + embedded buttons directly onto the glass canvas
 function drawPanelCanvas(
+  canvas: HTMLCanvasElement,
   panelW: number,
   panelH: number,
   isPortrait: boolean,
-  isEn: boolean
-): HTMLCanvasElement {
+  isEn: boolean,
+  hoveredBtn: HoverBtn
+): ButtonRects {
   const dpr = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1.5));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(panelW * dpr);
-  canvas.height = Math.round(panelH * dpr);
+  const targetW = Math.round(panelW * dpr);
+  const targetH = Math.round(panelH * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
   const ctx = canvas.getContext("2d");
-  if (!ctx) return canvas;
+  const fallbackRects: ButtonRects = {
+    projects: { uMin: 0, uMax: 0, vMin: 0, vMax: 0 },
+    contact: { uMin: 0, uMax: 0, vMin: 0, vMax: 0 },
+  };
+  if (!ctx) return fallbackRects;
 
-  ctx.scale(dpr, dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, panelW, panelH);
 
   const S = panelW / (isPortrait ? 520 : 1480);
   const padX = isPortrait ? panelW * 0.08 : panelW * 0.065;
   const padY = isPortrait ? panelH * 0.08 : panelH * 0.11;
 
-  // Subtle architectural corner crosshair + faint grid lines printed into the glass
-  ctx.strokeStyle = "rgba(244, 241, 234, 0.045)";
+  // Faint architectural grid printed into the glass
+  ctx.strokeStyle = "rgba(244, 241, 234, 0.04)";
   ctx.lineWidth = 1;
   const step = Math.max(44, Math.round(58 * S));
   for (let x = step; x < panelW; x += step) {
@@ -132,12 +165,13 @@ function drawPanelCanvas(
   const eyebrowSize = Math.max(10, Math.round(11.5 * S));
   ctx.font = `500 ${eyebrowSize}px "IBM Plex Mono", monospace`;
   ctx.fillStyle = "rgba(244, 241, 234, 0.45)";
+  ctx.textBaseline = "top";
   const eyebrowText = isEn
     ? "FRONT-END DEVELOPER  •  UI/UX & MOTION"
     : "DESENVOLVEDOR FRONT-END  •  UI/UX & MOTION";
-  ctx.fillText(eyebrowText, padX, padY + eyebrowSize);
+  ctx.fillText(eyebrowText, padX, padY);
 
-  // Main Headline with subtle vertical metallic gradient
+  // Main Headline
   const headlineSize = isPortrait
     ? Math.min(panelW * 0.125, panelH * 0.1)
     : Math.min(panelW * 0.072, panelH * 0.19);
@@ -145,20 +179,19 @@ function drawPanelCanvas(
 
   const line1 = isEn ? "Hi, I\u2019m" : "Oi, eu sou";
   const line2 = isEn ? "Douglas." : "o Douglas.";
-  const headTop = padY + eyebrowSize + (isPortrait ? 28 : 34 * S);
+  const headTop = padY + eyebrowSize + (isPortrait ? 32 : 36 * S);
 
   const grad = ctx.createLinearGradient(0, headTop, 0, headTop + headlineSize * 2.1);
   grad.addColorStop(0, "#f4f1ea");
-  grad.addColorStop(1, "#a7a5a0");
+  grad.addColorStop(1, "#b4b2ad");
   ctx.fillStyle = grad;
-  ctx.textBaseline = "top";
   ctx.fillText(line1, padX, headTop);
   ctx.fillText(line2, padX, headTop + headlineSize * 0.98);
 
-  // Subtitle (wrapped cleanly)
+  // Subtitle
   const subSize = Math.max(13, Math.round((isPortrait ? 15 : 18) * S));
   ctx.font = `400 ${subSize}px "Inter Tight", system-ui, sans-serif`;
-  ctx.fillStyle = "rgba(244, 241, 234, 0.58)";
+  ctx.fillStyle = "rgba(244, 241, 234, 0.6)";
   const subLines = isEn
     ? [
         "Building modern, fast, and scalable interfaces,",
@@ -168,23 +201,82 @@ function drawPanelCanvas(
         "Criando interfaces modernas, rápidas e escaláveis,",
         "landing pages que vendem e produtos digitais.",
       ];
-  const subTop = headTop + headlineSize * 2.22;
+  const subTop = headTop + headlineSize * 2.18;
   subLines.forEach((line, idx) => {
     ctx.fillText(line, padX, subTop + idx * subSize * 1.48);
   });
+
+  // Embedded Buttons printed directly into the glass!
+  const btnFontSize = Math.max(10.5, Math.round((isPortrait ? 11.5 : 12.5) * S));
+  ctx.font = `500 ${btnFontSize}px "IBM Plex Mono", monospace`;
+
+  const projLabel = isEn ? "EXPLORE WORK ↓" : "VER PROJETOS ↓";
+  const contactLabel = isEn ? "LET'S TALK  →" : "FALAR COMIGO  →";
+
+  const btnH = Math.max(36, Math.round((isPortrait ? 38 : 42) * S));
+  const btnPadX = Math.max(18, Math.round(22 * S));
+  const projW = ctx.measureText(projLabel).width + btnPadX * 2;
+  const btnY = isPortrait
+    ? panelH - padY * 1.15 - btnH - 28
+    : subTop + subLines.length * subSize * 1.48 + Math.max(24, 32 * S);
+
+  // 1) "VER PROJETOS ↓" embedded pill (monochrome smoked-glass hover, no green)
+  fillRoundedRect(ctx, padX, btnY, projW, btnH, 6);
+  if (hoveredBtn === "projects") {
+    ctx.fillStyle = "rgba(244, 241, 234, 0.16)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(244, 241, 234, 0.9)";
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+  } else {
+    ctx.fillStyle = "rgba(244, 241, 234, 0.06)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(244, 241, 234, 0.32)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = "#f4f1ea";
+  }
+  ctx.textBaseline = "middle";
+  ctx.fillText(projLabel, padX + btnPadX, btnY + btnH * 0.52);
+
+  // 2) "FALAR COMIGO →" embedded underline link
+  const contactX = padX + projW + Math.max(20, Math.round(28 * S));
+  const contactW = ctx.measureText(contactLabel).width;
+  ctx.fillStyle = hoveredBtn === "contact" ? "#f4f1ea" : "rgba(244, 241, 234, 0.82)";
+  ctx.fillText(contactLabel, contactX, btnY + btnH * 0.52);
+
+  ctx.strokeStyle =
+    hoveredBtn === "contact" ? "#f4f1ea" : "rgba(244, 241, 234, 0.28)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(contactX, btnY + btnH * 0.52 + btnFontSize * 0.85);
+  ctx.lineTo(contactX + contactW, btnY + btnH * 0.52 + btnFontSize * 0.85);
+  ctx.stroke();
 
   // Bottom bar metadata printed inside the glass
   const footSize = Math.max(10, Math.round(11 * S));
   ctx.font = `400 ${footSize}px "IBM Plex Mono", monospace`;
   ctx.fillStyle = "rgba(244, 241, 234, 0.36)";
   ctx.textBaseline = "bottom";
-  ctx.fillText("© DOUGLZ.DEV", padX, panelH - padY * 0.6);
+  ctx.fillText("© DOUGLZ.DEV", padX, panelH - padY * 0.55);
 
   const rightText = isEn ? "SCROLL TO SHATTER ↓" : "ROLE PARA ESTILHAÇAR ↓";
   const rightW = ctx.measureText(rightText).width;
-  ctx.fillText(rightText, panelW - padX - rightW, panelH - padY * 0.6);
+  ctx.fillText(rightText, panelW - padX - rightW, panelH - padY * 0.55);
 
-  return canvas;
+  // Convert canvas pixel rects to Three.js UV space (u: 0..1 left-to-right, v: 0..1 bottom-to-top)
+  const toUV = (x: number, y: number, w: number, h: number) => ({
+    uMin: x / panelW,
+    uMax: (x + w) / panelW,
+    vMin: 1 - (y + h) / panelH,
+    vMax: 1 - y / panelH,
+  });
+
+  return {
+    projects: toUV(padX, btnY, projW, btnH),
+    contact: toUV(contactX - 6, btnY, contactW + 12, btnH),
+  };
 }
 
 export const FacetGlassIntro = ({
@@ -197,7 +289,11 @@ export const FacetGlassIntro = ({
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const ctaRef = useRef<HTMLDivElement>(null);
+  const onOpenContactRef = useRef(onOpenContact);
+  const onScrollToProjectsRef = useRef(onScrollToProjects);
+  onOpenContactRef.current = onOpenContact;
+  onScrollToProjectsRef.current = onScrollToProjects;
+
   const [fallbackMode, setFallbackMode] = useState(false);
 
   useEffect(() => {
@@ -226,20 +322,22 @@ export const FacetGlassIntro = ({
 
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.0;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 10, 5000);
 
-    // PMREM Studio Environment
+    // Sweet-spot studio lighting: lush smoked-glass reflection without white blowout
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.42;
+    if (scene.environmentRotation) {
+      scene.environmentRotation.x = -0.10;
+    }
 
-    // Soft white-blue key light from top-left + subtle rim from bottom-right
-    const keyLight = new THREE.DirectionalLight(0xeef3ff, 1.35);
-    keyLight.position.set(-420, 520, 680);
+    const keyLight = new THREE.DirectionalLight(0xeef3ff, 0.92);
+    keyLight.position.set(-420, 500, 600);
     scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(0xb8a8ff, 0.45);
@@ -249,7 +347,6 @@ export const FacetGlassIntro = ({
     const slabGroup = new THREE.Group();
     scene.add(slabGroup);
 
-    // Shared cursor glow uniform
     const cursorUniforms = {
       uCursor: { value: new THREE.Vector3(0, 0, 0) },
       uCursorAlpha: { value: 0 },
@@ -269,7 +366,6 @@ export const FacetGlassIntro = ({
       rxVel: number;
       ryVel: number;
       driftPhase: number;
-      // Shatter velocity/rotation parameters
       flyDir: THREE.Vector3;
       rotAxis: THREE.Vector3;
       rotAmount: number;
@@ -277,10 +373,24 @@ export const FacetGlassIntro = ({
     }
 
     let shards: ShardObj[] = [];
+    const contentCanvas = document.createElement("canvas");
     let panelTex: THREE.CanvasTexture | null = null;
     let panelW = 1000;
     let panelH = 600;
+    let isPortrait = false;
     let scaleS = 1;
+    let btnRects: ButtonRects = {
+      projects: { uMin: 0, uMax: 0, vMin: 0, vMax: 0 },
+      contact: { uMin: 0, uMax: 0, vMin: 0, vMax: 0 },
+    };
+    let hoveredBtn: HoverBtn = "none";
+
+    function redrawContent(nextBtn: HoverBtn) {
+      btnRects = drawPanelCanvas(contentCanvas, panelW, panelH, isPortrait, isEn, nextBtn);
+      if (panelTex) {
+        panelTex.needsUpdate = true;
+      }
+    }
 
     function disposeShards() {
       for (const s of shards) {
@@ -302,7 +412,7 @@ export const FacetGlassIntro = ({
 
       const W = window.innerWidth;
       const H = window.innerHeight;
-      const isPortrait = H > W * 1.05;
+      isPortrait = H > W * 1.05;
 
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(W, H, false);
@@ -314,21 +424,18 @@ export const FacetGlassIntro = ({
       camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();
 
-      // Panel dimensions (leaves room for fixed header at top)
       const sideMargin = isPortrait ? 16 : Math.max(36, W * 0.055);
-      const topMargin = isPortrait ? 86 : Math.max(92, H * 0.12);
-      const bottomMargin = isPortrait ? 32 : Math.max(48, H * 0.09);
+      const topMargin = isPortrait ? 84 : Math.max(92, H * 0.12);
+      const bottomMargin = isPortrait ? 28 : Math.max(48, H * 0.09);
 
       panelW = Math.max(280, W - sideMargin * 2);
       panelH = Math.max(320, H - topMargin - bottomMargin);
       scaleS = panelW / (isPortrait ? 600 : 1650);
       cursorUniforms.uGlowScale.value = 300 * scaleS;
 
-      // Shift slab slightly down to account for fixed header
       slabGroup.position.set(0, (bottomMargin - topMargin) * 0.5, 0);
 
-      // Draw content canvas once per resize
-      const contentCanvas = drawPanelCanvas(panelW, panelH, isPortrait, isEn);
+      btnRects = drawPanelCanvas(contentCanvas, panelW, panelH, isPortrait, isEn, hoveredBtn);
       panelTex = new THREE.CanvasTexture(contentCanvas);
       panelTex.colorSpace = THREE.SRGBColorSpace;
       panelTex.minFilter = THREE.LinearFilter;
@@ -336,7 +443,6 @@ export const FacetGlassIntro = ({
       panelTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       panelTex.needsUpdate = true;
 
-      // 5-cell Facet cut pattern (transposed on portrait screens)
       const mapPt = (nx: number, ny: number): Pt => {
         const px = isPortrait ? ny : nx;
         const py = isPortrait ? nx : ny;
@@ -364,13 +470,12 @@ export const FacetGlassIntro = ({
         [tCE, TR, BR, bDE, J2],
       ];
 
-      const gap = Math.max(6, 13 * scaleS);
+      const gap = Math.max(5, (isPortrait ? 9.5 : 12.5) * scaleS);
       const cornerRadius = Math.max(10, 18 * scaleS);
       const depth = Math.max(7, 13 * scaleS);
-      const bevel = Math.max(1.5, 2.5 * scaleS);
+      const bevel = Math.max(1.5, 2.6 * scaleS);
 
       cellPolys.forEach((poly, idx) => {
-        // Centroid of cell
         let cx = 0;
         let cy = 0;
         for (const [x, y] of poly) {
@@ -394,20 +499,20 @@ export const FacetGlassIntro = ({
         });
         extrudeGeo.translate(0, 0, -depth * 0.5);
 
+        // Lush charcoal smoked-glass material with visible reflections & rims
         const glassMat = new THREE.MeshPhysicalMaterial({
-          color: 0x16161a,
+          color: 0x1a1a20,
           roughness: 0.34,
           metalness: 0.05,
           clearcoat: 0.72,
-          clearcoatRoughness: 0.12,
-          specularIntensity: 0.75,
+          clearcoatRoughness: 0.14,
+          specularIntensity: 0.72,
           iridescence: 0.55,
           iridescenceIOR: 1.3,
           iridescenceThicknessRange: [250, 650],
-          envMapIntensity: 1.0,
+          envMapIntensity: 1.05,
         });
 
-        // Inject soft lavender cursor glow
         glassMat.onBeforeCompile = (shader) => {
           shader.uniforms.uCursor = cursorUniforms.uCursor;
           shader.uniforms.uCursorAlpha = cursorUniforms.uCursorAlpha;
@@ -428,13 +533,12 @@ export const FacetGlassIntro = ({
             )
             .replace(
               "#include <emissivemap_fragment>",
-              `#include <emissivemap_fragment>\nfloat dCur = distance(vWorldPos.xy, uCursor.xy) / max(uGlowScale, 1.0);\nfloat curGlow = exp(-1.6 * dCur * dCur) * uCursorAlpha;\ntotalEmissiveRadiance += vec3(0.42, 0.37, 0.62) * 0.18 * curGlow;`
+              `#include <emissivemap_fragment>\nfloat dCur = distance(vWorldPos.xy, uCursor.xy) / max(uGlowScale, 1.0);\nfloat curGlow = exp(-1.6 * dCur * dCur) * uCursorAlpha;\ntotalEmissiveRadiance += vec3(0.42, 0.37, 0.62) * 0.13 * curGlow;`
             );
         };
 
         const glassMesh = new THREE.Mesh(extrudeGeo, glassMat);
 
-        // Top printed content slice with original panel UVs
         const faceGeo = new THREE.ShapeGeometry(shape, 8);
         const posAttr = faceGeo.attributes.position as THREE.BufferAttribute;
         const uvArr = new Float32Array(posAttr.count * 2);
@@ -462,13 +566,12 @@ export const FacetGlassIntro = ({
         group.add(faceMesh);
         slabGroup.add(group);
 
-        // Outward shatter trajectory
         const dirX = cx / Math.max(panelW * 0.4, 1);
         const dirY = cy / Math.max(panelH * 0.4, 1);
         const flyDir = new THREE.Vector3(
           dirX * panelW * 0.65 + (idx % 2 === 0 ? -90 : 90) * scaleS,
           dirY * panelH * 0.45 - 240 * scaleS,
-          (420 + (idx * 85) % 320) * scaleS
+          (420 + ((idx * 85) % 320)) * scaleS
         );
         const rotAxis = new THREE.Vector3(
           (idx % 3) - 1 + 0.35,
@@ -499,7 +602,6 @@ export const FacetGlassIntro = ({
 
     buildScene();
 
-    // Pointer interaction
     const pointerNDC = new THREE.Vector2(99, 99);
     const pointerNorm = new THREE.Vector2(0, 0);
     let pointerInside = false;
@@ -509,6 +611,28 @@ export const FacetGlassIntro = ({
     const raycaster = new THREE.Raycaster();
     let hoveredShard: ShardObj | null = null;
     const hitLocal = new THREE.Vector3();
+
+    const checkButtonHit = (uv: THREE.Vector2 | undefined): HoverBtn => {
+      if (!uv) return "none";
+      const { projects, contact } = btnRects;
+      if (
+        uv.x >= projects.uMin &&
+        uv.x <= projects.uMax &&
+        uv.y >= projects.vMin &&
+        uv.y <= projects.vMax
+      ) {
+        return "projects";
+      }
+      if (
+        uv.x >= contact.uMin &&
+        uv.x <= contact.uMax &&
+        uv.y >= contact.vMin &&
+        uv.y <= contact.vMax
+      ) {
+        return "contact";
+      }
+      return "none";
+    };
 
     const onPointerMove = (e: PointerEvent) => {
       if (scrollProgressRef.current > 0.14) return;
@@ -527,13 +651,41 @@ export const FacetGlassIntro = ({
     const onPointerLeave = () => {
       pointerInside = false;
       hoveredShard = null;
+      if (hoveredBtn !== "none") {
+        hoveredBtn = "none";
+        redrawContent("none");
+        wrapper.style.cursor = "";
+      }
+    };
+
+    const onClick = (e: MouseEvent) => {
+      if (scrollProgressRef.current > 0.04) return;
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const clickNDC = new THREE.Vector2(
+        (e.clientX / W) * 2 - 1,
+        -(e.clientY / H) * 2 + 1
+      );
+      raycaster.setFromCamera(clickNDC, camera);
+      const faceHits = raycaster.intersectObjects(
+        shards.map((s) => s.faceMesh),
+        false
+      );
+      if (faceHits.length > 0) {
+        const hitBtn = checkButtonHit(faceHits[0].uv);
+        if (hitBtn === "projects") {
+          onScrollToProjectsRef.current();
+        } else if (hitBtn === "contact") {
+          onOpenContactRef.current();
+        }
+      }
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerleave", onPointerLeave);
+    canvas.addEventListener("click", onClick);
     window.addEventListener("resize", buildScene);
 
-    // Animation loop — automatically pauses when shattered past p = 0.19!
     let rafId = 0;
     let lastTime = performance.now();
     const qRot = new THREE.Quaternion();
@@ -546,7 +698,6 @@ export const FacetGlassIntro = ({
 
       const pp = scrollProgressRef.current;
 
-      // Completely pause heavy WebGL work once glass has shattered off-screen
       if (pp >= 0.19) {
         if (wrapper.style.opacity !== "0") {
           wrapper.style.opacity = "0";
@@ -558,45 +709,51 @@ export const FacetGlassIntro = ({
 
       if (wrapper.style.opacity !== "1") {
         wrapper.style.opacity = "1";
-        wrapper.style.pointerEvents = pp < 0.04 ? "auto" : "none";
       }
+      wrapper.style.pointerEvents = pp < 0.04 ? "auto" : "none";
 
-      // Fade out interactive CTA overlay right as shatter begins
-      if (ctaRef.current) {
-        const ctaAlpha = 1 - span(pp, 0.0, 0.045);
-        ctaRef.current.style.opacity = String(ctaAlpha);
-        ctaRef.current.style.pointerEvents = ctaAlpha > 0.2 ? "auto" : "none";
-      }
-
-      // Global slab tilt toward cursor
+      // Keep lush glass feel while clamping upward tilt when pointer is at the bottom so it never washes out
       const targetTiltY = pointerInside ? pointerNorm.x * 0.11 - 0.02 : 0;
-      const targetTiltX = pointerInside ? -pointerNorm.y * 0.085 + 0.012 : 0;
+      const rawTiltX = pointerInside ? -pointerNorm.y * 0.065 + 0.012 : 0;
+      const targetTiltX = Math.max(-0.022, rawTiltX);
       const tiltLerp = 1 - Math.exp(-dt / 0.26);
       tiltX += (targetTiltX - tiltX) * tiltLerp;
       tiltY += (targetTiltY - tiltY) * tiltLerp;
       slabGroup.rotation.set(tiltX, tiltY, 0);
 
-      // Cursor glow fade
+      // Gently soften keyLight only when cursor moves toward bottom of viewport
+      const bottomFactor = pointerInside ? clamp((pointerNorm.y - 0.15) / 0.85, 0, 1) : 0;
+      const targetKey = 0.92 - bottomFactor * 0.35;
+      keyLight.intensity += (targetKey - keyLight.intensity) * Math.min(1, dt * 8);
+
       const targetCursorAlpha = pointerInside && pp < 0.03 ? 1 : 0;
       cursorAlpha += (targetCursorAlpha - cursorAlpha) * Math.min(1, dt * 8);
       cursorUniforms.uCursorAlpha.value = cursorAlpha;
 
-      // Raycast hover only while intact
+      // Raycast shard hover + embedded button hover
       hoveredShard = null;
+      let nextBtn: HoverBtn = "none";
       if (pointerInside && pp < 0.03) {
         raycaster.setFromCamera(pointerNDC, camera);
-        const hits = raycaster.intersectObjects(
-          shards.map((s) => s.glassMesh),
+        const faceHits = raycaster.intersectObjects(
+          shards.map((s) => s.faceMesh),
           false
         );
-        if (hits.length > 0) {
-          const hitMesh = hits[0].object;
-          hoveredShard = shards.find((s) => s.glassMesh === hitMesh) || null;
+        if (faceHits.length > 0) {
+          const hitMesh = faceHits[0].object;
+          hoveredShard = shards.find((s) => s.faceMesh === hitMesh) || null;
           if (hoveredShard) {
-            hitLocal.copy(hits[0].point);
+            hitLocal.copy(faceHits[0].point);
             hoveredShard.group.worldToLocal(hitLocal);
           }
+          nextBtn = checkButtonHit(faceHits[0].uv);
         }
+      }
+
+      if (nextBtn !== hoveredBtn) {
+        hoveredBtn = nextBtn;
+        redrawContent(nextBtn);
+        wrapper.style.cursor = nextBtn !== "none" ? "pointer" : "";
       }
 
       const tSec = now * 0.001;
@@ -605,17 +762,14 @@ export const FacetGlassIntro = ({
 
       for (const s of shards) {
         const isHovered = s === hoveredShard;
+        const idleZ = Math.sin(tSec * 0.9 + s.driftPhase) * 3.0 * scaleS;
 
-        // Subtle idle breathing float
-        const idleZ = Math.sin(tSec * 0.9 + s.driftPhase) * 3.5 * scaleS;
-
-        // Spring physics for hover lift & tip
-        const targetZ = isHovered ? 46 * scaleS : 0;
+        const targetZ = isHovered ? 40 * scaleS : 0;
         const targetRx = isHovered
-          ? clamp(hitLocal.y / Math.max(panelH * 0.25, 1), -1, 1) * 0.2
+          ? clamp(hitLocal.y / Math.max(panelH * 0.25, 1), -1, 1) * 0.14
           : 0;
         const targetRy = isHovered
-          ? clamp(-hitLocal.x / Math.max(panelW * 0.25, 1), -1, 1) * 0.2
+          ? clamp(-hitLocal.x / Math.max(panelW * 0.25, 1), -1, 1) * 0.14
           : 0;
 
         s.zVel += ((targetZ - s.zSpring) * k - s.zVel * c) * dt;
@@ -627,13 +781,12 @@ export const FacetGlassIntro = ({
         s.ryVel += ((targetRy - s.rySpring) * k - s.ryVel * c) * dt;
         s.rySpring += s.ryVel * dt;
 
-        // Hover sheen boost
-        const targetIrid = isHovered ? 1.0 : 0.55;
-        const targetEnv = isHovered ? 1.85 : 1.0;
+        // Subtle, legible sheen boost on hover
+        const targetIrid = isHovered ? 0.78 : 0.42;
+        const targetEnv = isHovered ? 1.25 : 0.85;
         s.glassMat.iridescence += (targetIrid - s.glassMat.iridescence) * Math.min(1, dt * 10);
         s.glassMat.envMapIntensity += (targetEnv - s.glassMat.envMapIntensity) * Math.min(1, dt * 10);
 
-        // Scroll-driven shatter!
         const shT = span(pp, 0.01 + s.stagger, 0.15 + s.stagger);
         const shEased = easeInCubic(shT);
 
@@ -648,9 +801,7 @@ export const FacetGlassIntro = ({
         qRot.setFromAxisAngle(s.rotAxis, s.rotAmount * shEased);
         s.group.quaternion.copy(qRot).multiply(qHover);
 
-        // Fade out cleanly near end of shatter
-        const shardVis = shT < 0.99;
-        s.group.visible = shardVis;
+        s.group.visible = shT < 0.99;
       }
 
       renderer.render(scene, camera);
@@ -663,6 +814,7 @@ export const FacetGlassIntro = ({
       cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerleave", onPointerLeave);
+      canvas.removeEventListener("click", onClick);
       window.removeEventListener("resize", buildScene);
       disposeShards();
       envRT.dispose();
@@ -693,14 +845,14 @@ export const FacetGlassIntro = ({
             <button
               type="button"
               onClick={onScrollToProjects}
-              className="h-[40px] px-6 rounded-full border border-[rgba(244,241,234,0.4)] bg-[#1a1a1f] font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] cursor-pointer"
+              className="h-[40px] px-6 rounded-md border border-[rgba(244,241,234,0.4)] bg-[#1a1a1f] font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] cursor-pointer"
             >
-              {isEn ? "See projects ↓" : "Ver projetos ↓"}
+              {isEn ? "Explore Work ↓" : "Ver Projetos ↓"}
             </button>
             <button
               type="button"
               onClick={onOpenContact}
-              className="h-[40px] px-6 rounded-full border border-[rgba(244,241,234,0.2)] font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] cursor-pointer"
+              className="h-[40px] px-6 rounded-md border border-[rgba(244,241,234,0.2)] font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] cursor-pointer"
             >
               {isEn ? "Let\u2019s Talk →" : "Falar Comigo →"}
             </button>
@@ -715,30 +867,7 @@ export const FacetGlassIntro = ({
       ref={wrapperRef}
       className="absolute inset-0 z-20 transition-opacity duration-200"
     >
-      {/* Thick Smoked-Glass Shards WebGL Canvas */}
       <canvas ref={canvasRef} className="w-full h-full block" />
-
-      {/* Interactive Accessible CTA Overlay positioned cleanly on the lower-left of the glass panel */}
-      <div
-        ref={ctaRef}
-        className="absolute left-[9%] sm:left-[10.5%] bottom-[17%] sm:bottom-[20%] z-30 flex flex-wrap items-center gap-3 sm:gap-4"
-      >
-        <button
-          type="button"
-          onClick={onScrollToProjects}
-          className="inline-flex items-center gap-2 h-[38px] sm:h-[40px] px-5 sm:px-6 rounded-md border border-[rgba(244,241,234,0.35)] bg-[#111115]/90 backdrop-blur-md font-vante-mono text-[10.5px] sm:text-[11px] uppercase tracking-[0.1em] text-[#f4f1ea] transition-all duration-200 hover:border-[#36d67e] hover:bg-[#36d67e] hover:text-[#0a0a0b] cursor-pointer"
-        >
-          <span>{isEn ? "Explore Work ↓" : "Ver Projetos ↓"}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenContact}
-          className="font-vante-mono text-[10.5px] sm:text-[11.5px] uppercase tracking-[0.1em] text-[#f4f1ea]/85 pb-[4px] border-b border-[rgba(244,241,234,0.28)] hover:border-[#f4f1ea] hover:text-[#f4f1ea] transition-colors cursor-pointer"
-        >
-          {isEn ? "Let\u2019s Talk \u00A0→" : "Falar Comigo \u00A0→"}
-        </button>
-      </div>
     </div>
   );
 };

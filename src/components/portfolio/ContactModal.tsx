@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ArrowUpRight, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -61,6 +61,12 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
     if (status === "success") {
       setTimeout(resetForm, 250);
     }
+  };
+
+  const handleMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -139,27 +145,48 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
           aria-modal="true"
           aria-labelledby="contact-modal-title"
         >
-          {/* Backdrop */}
+          {/* Smoked Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.22 }}
             onClick={handleClose}
-            className="fixed inset-0 bg-[#0a0a0b]/85 backdrop-blur-md"
+            className="fixed inset-0 bg-[#050507]/75 backdrop-blur-xl"
           />
 
-          {/* Refined Vante Modal */}
+          {/* Smoked-Glass Facet Modal */}
           <motion.div
             data-lenis-prevent
-            initial={{ opacity: 0, scale: 0.96, y: 14 }}
+            onMouseMove={handleMouseMove}
+            initial={{ opacity: 0, scale: 0.94, y: 18 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 10 }}
-            transition={{ duration: 0.24, ease: [0.25, 0.1, 0.25, 1] }}
-            className="vante-root relative z-10 w-full max-w-lg rounded-2xl border border-[rgba(244,241,234,0.16)] bg-[#0d0d0f] p-6 sm:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.8)] max-h-[90vh] overflow-y-auto"
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.26, ease: [0.25, 0.1, 0.25, 1] }}
+            className="vante-root group relative z-10 w-full max-w-lg rounded-2xl border border-[rgba(244,241,234,0.2)] bg-[#111116]/75 backdrop-blur-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto overflow-x-hidden"
+            style={{
+              boxShadow:
+                "inset 0 1px 0 rgba(244,241,234,0.24), inset 1px 0 0 rgba(244,241,234,0.10), 0 30px 90px rgba(0,0,0,0.85)",
+            }}
           >
+            {/* Subtle top glass sheen + lavender cursor glow */}
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-70"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(244,241,234,0.07) 0%, transparent 100%)",
+              }}
+            />
+            <div
+              className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+              style={{
+                background:
+                  "radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(124, 110, 184, 0.14), transparent 70%)",
+              }}
+            />
+
             {/* Header */}
-            <div className="flex items-start justify-between gap-4 pb-5 mb-6 border-b border-[rgba(244,241,234,0.12)]">
+            <div className="relative z-10 flex items-start justify-between gap-4 pb-5 mb-6 border-b border-[rgba(244,241,234,0.14)]">
               <div>
                 <p className="font-vante-mono text-[11px] uppercase tracking-[0.14em] text-[#8d8b86] mb-1.5">
                   {isEn ? "DIRECT INQUIRY" : "CONTATO DIRETO"}
@@ -176,7 +203,7 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
                 type="button"
                 onClick={handleClose}
                 aria-label={isEn ? "Close modal" : "Fechar janela"}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[rgba(244,241,234,0.2)] text-[#8d8b86] transition-colors hover:border-[#f4f1ea] hover:text-[#f4f1ea] cursor-pointer"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[rgba(244,241,234,0.2)] bg-white/[0.04] text-[#8d8b86] transition-colors hover:border-[#f4f1ea] hover:text-[#f4f1ea] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -186,9 +213,9 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="py-10 text-center flex flex-col items-center gap-4"
+                className="relative z-10 py-10 text-center flex flex-col items-center gap-4"
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[rgba(244,241,234,0.22)] text-[#f4f1ea]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[rgba(244,241,234,0.24)] bg-white/[0.05] text-[#f4f1ea]">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <h3 className="text-xl font-medium tracking-[-0.02em] text-[#f4f1ea]">
@@ -202,13 +229,13 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="mt-3 h-9 px-6 rounded-full border border-[rgba(244,241,234,0.5)] font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] transition-colors hover:bg-[#f4f1ea] hover:text-[#0a0a0b] cursor-pointer"
+                  className="mt-3 h-9 px-6 rounded-md border border-[rgba(244,241,234,0.45)] bg-white/[0.06] font-vante-mono text-[11px] uppercase tracking-[0.08em] text-[#f4f1ea] transition-colors hover:border-[#f4f1ea] hover:bg-white/[0.12] cursor-pointer"
                 >
                   {isEn ? "Close" : "Fechar"}
                 </button>
               </motion.div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
                 <div>
                   <label
                     htmlFor="contact-name"
@@ -223,7 +250,7 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={isEn ? "Your name or company" : "Seu nome ou empresa"}
-                    className="w-full rounded-xl border border-[rgba(244,241,234,0.14)] bg-transparent px-3.5 py-2.5 text-sm text-[#f4f1ea] placeholder:text-[#8d8b86]/60 outline-none transition-colors focus:border-[rgba(244,241,234,0.5)]"
+                    className="w-full rounded-lg border border-[rgba(244,241,234,0.16)] bg-white/[0.04] backdrop-blur-md px-3.5 py-2.5 text-sm text-[#f4f1ea] placeholder:text-[#8d8b86]/60 outline-none transition-all focus:border-[rgba(244,241,234,0.5)] focus:bg-white/[0.07]"
                   />
                 </div>
 
@@ -243,7 +270,7 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
                     placeholder={
                       isEn ? "Where should I reply?" : "Por onde posso te responder?"
                     }
-                    className="w-full rounded-xl border border-[rgba(244,241,234,0.14)] bg-transparent px-3.5 py-2.5 text-sm text-[#f4f1ea] placeholder:text-[#8d8b86]/60 outline-none transition-colors focus:border-[rgba(244,241,234,0.5)]"
+                    className="w-full rounded-lg border border-[rgba(244,241,234,0.16)] bg-white/[0.04] backdrop-blur-md px-3.5 py-2.5 text-sm text-[#f4f1ea] placeholder:text-[#8d8b86]/60 outline-none transition-all focus:border-[rgba(244,241,234,0.5)] focus:bg-white/[0.07]"
                   />
                 </div>
 
@@ -259,10 +286,10 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
                           key={type}
                           type="button"
                           onClick={() => setProjectType(type)}
-                          className={`rounded-full px-3 py-1 font-vante-mono text-[11px] tracking-[0.04em] transition-colors cursor-pointer border ${
+                          className={`rounded-md px-3 py-1 font-vante-mono text-[11px] tracking-[0.04em] transition-all cursor-pointer border ${
                             active
-                              ? "border-[#f4f1ea] bg-[#f4f1ea] text-[#0a0a0b] font-medium"
-                              : "border-[rgba(244,241,234,0.16)] text-[#8d8b86] hover:border-[rgba(244,241,234,0.4)] hover:text-[#f4f1ea]"
+                              ? "border-[rgba(244,241,234,0.75)] bg-white/[0.15] text-[#f4f1ea] font-medium"
+                              : "border-[rgba(244,241,234,0.14)] bg-white/[0.03] text-[#8d8b86] hover:border-[rgba(244,241,234,0.38)] hover:text-[#f4f1ea]"
                           }`}
                         >
                           {type}
@@ -290,12 +317,12 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
                         ? "Tell me briefly about your project, goals, or timeline..."
                         : "Conte um pouco sobre o seu projeto, objetivo ou prazo..."
                     }
-                    className="w-full resize-none rounded-xl border border-[rgba(244,241,234,0.14)] bg-transparent px-3.5 py-2.5 text-sm text-[#f4f1ea] placeholder:text-[#8d8b86]/60 outline-none transition-colors focus:border-[rgba(244,241,234,0.5)]"
+                    className="w-full resize-none rounded-lg border border-[rgba(244,241,234,0.16)] bg-white/[0.04] backdrop-blur-md px-3.5 py-2.5 text-sm text-[#f4f1ea] placeholder:text-[#8d8b86]/60 outline-none transition-all focus:border-[rgba(244,241,234,0.5)] focus:bg-white/[0.07]"
                   />
                 </div>
 
                 {status === "error" && (
-                  <div className="flex items-center gap-2 rounded-xl border border-red-400/25 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
+                  <div className="flex items-center gap-2 rounded-lg border border-red-400/25 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{errorMessage}</span>
                   </div>
@@ -304,7 +331,10 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
                 <button
                   type="submit"
                   disabled={status === "sending"}
-                  className="w-full mt-2 inline-flex items-center justify-center gap-2 rounded-full border border-[rgba(244,241,234,0.45)] bg-[#141418] text-[#f4f1ea] font-vante-mono font-medium uppercase tracking-[0.08em] py-3 px-6 text-xs transition-colors duration-200 hover:border-[#f4f1ea] hover:bg-[#1e1e24] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className="w-full mt-2 inline-flex items-center justify-center gap-2 rounded-lg border border-[rgba(244,241,234,0.45)] bg-white/[0.08] backdrop-blur-md text-[#f4f1ea] font-vante-mono font-medium uppercase tracking-[0.08em] py-3 px-6 text-xs transition-all duration-200 hover:border-[#f4f1ea] hover:bg-white/[0.15] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  style={{
+                    boxShadow: "inset 0 1px 0 rgba(244,241,234,0.2)",
+                  }}
                 >
                   {status === "sending" ? (
                     <>
