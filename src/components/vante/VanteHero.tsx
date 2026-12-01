@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { ArrowDown } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { FacetGlassIntro } from "./FacetGlassIntro";
 
 import projectCardappi from "@/assets/project-cardappi.png";
 import projectFichaVital from "@/assets/project-fichavital.png";
@@ -37,13 +37,12 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
   const { language } = useLanguage();
   const isEn = language === "en";
 
+  const scrollProgressRef = useRef(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const introCenterRef = useRef<HTMLDivElement>(null);
   const l1Ref = useRef<HTMLDivElement>(null);
   const l2Ref = useRef<HTMLDivElement>(null);
-  const glowRef = useRef<HTMLDivElement>(null);
   const ruleRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLDivElement>(null);
 
@@ -53,7 +52,12 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
     const stage = stageRef.current;
     if (!canvas || !track || !stage) return;
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
     renderer.setClearColor(0, 0);
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     const scene = new THREE.Scene();
@@ -76,7 +80,6 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
         const ph = mix(PH0, PH1, t);
         const cs = Math.cos(ph);
         const u = 2 * t - 1;
-        // Close, sweeping near-pass curve (~3.6 units from camera)
         const depth = cs > 0 ? 6.2 + 17.8 * cs ** 0.9 : 6.2 + 2.6 * cs;
         const edge = 0.84 + 0.5 * span(0.14 - t, 0, 0.14) + 0.8 * span(t, 0.84, 1);
         pts.push(
@@ -111,7 +114,7 @@ export const VanteHero = ({ onOpenContact }: { onOpenContact: () => void }) => {
     const CARD_H = 1.32;
     const GAP = 0.03;
     const STEP = CARD_W + GAP;
-    const NX = 28;
+    const NX = 24;
     const NY = 3;
 
     const vs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -150,7 +153,7 @@ void main(){
     }
 
     const loader = new THREE.TextureLoader();
-    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
     const cards: CardObj[] = WORK.map((item, i) => {
       const geo = new THREE.PlaneGeometry(1, 1, NX, NY);
@@ -321,27 +324,21 @@ void main(){
       c.rect = g;
     }
 
-    // Fast, crisp scroll timeline (320vh total)
-    const RIB_A = 0.08;
-    const RIB_B = 0.60;
+    // Coordinated timeline: glass shatter (0.01..0.16) -> ribbon (0.12..0.62) -> grid -> disperse (0.82..0.98)
+    const RIB_A = 0.12;
+    const RIB_B = 0.62;
     const EXIT_START = 0.82;
     const EXIT_END = 0.98;
 
     function renderFrame() {
       const pp = p;
+      scrollProgressRef.current = pp;
 
-      const introCenterAlpha = 1 - ease(span(pp, 0.0, 0.07));
-      if (introCenterRef.current) {
-        introCenterRef.current.style.opacity = String(introCenterAlpha);
-        introCenterRef.current.style.transform = `translate(-50%, calc(-50% - ${(1 - introCenterAlpha) * 28}px))`;
-        introCenterRef.current.style.pointerEvents = introCenterAlpha > 0.2 ? "auto" : "none";
-      }
-
-      const headlineIn = ease(span(pp, 0.05, 0.12));
-      const headlineOut = 1 - ease(span(pp, 0.48, 0.58));
+      const headlineIn = ease(span(pp, 0.08, 0.16));
+      const headlineOut = 1 - ease(span(pp, 0.50, 0.60));
       const headlineAlpha = headlineIn * headlineOut;
-      const rise = 1 - out(span(pp, 0.03, 0.13));
-      const run = mix(-50, 76, span(pp, 0.03, 0.58));
+      const rise = 1 - out(span(pp, 0.06, 0.16));
+      const run = mix(-50, 76, span(pp, 0.06, 0.60));
 
       if (l1Ref.current) {
         l1Ref.current.style.opacity = String(headlineAlpha);
@@ -352,15 +349,21 @@ void main(){
         l2Ref.current.style.transform = `translate3d(${-run}vw,${rise * 24}vh,0)`;
       }
 
-      if (glowRef.current) {
-        glowRef.current.style.opacity = String(1 - span(pp, 0, 0.08));
-      }
-
       if (ruleRef.current) {
-        const ruleIn = ease(span(pp, 0.66, 0.76));
+        const ruleIn = ease(span(pp, 0.68, 0.78));
         const ruleOut = 1 - ease(span(pp, EXIT_START, EXIT_START + 0.08));
         ruleRef.current.style.transform = `scaleX(${ruleIn * ruleOut})`;
         ruleRef.current.style.top = "50%";
+      }
+
+      // Skip ribbon GPU render while Facet glass intro is fully intact at p = 0
+      if (pp < 0.08) {
+        for (const c of cards) {
+          c.mesh.visible = false;
+          c.rect = null;
+        }
+        renderer.clear();
+        return;
       }
 
       const pr = span(pp, RIB_A, RIB_B);
@@ -395,7 +398,7 @@ void main(){
     }
 
     const findHit = (clientX: number, clientY: number): CardObj | null => {
-      if (p <= 0.70 || p >= EXIT_START) return null;
+      if (p <= 0.72 || p >= EXIT_START) return null;
       const nx = clientX / W - 0.5;
       const ny = 0.5 - clientY / H;
       for (const c of cards) {
@@ -439,7 +442,7 @@ void main(){
     let rafId = 0;
     const loop = () => {
       if (isHeroVisible) {
-        p += (target - p) * 0.15;
+        p += (target - p) * 0.14;
         if (Math.abs(target - p) < 0.00005) p = target;
         renderFrame();
       }
@@ -463,100 +466,23 @@ void main(){
   }, []);
 
   const scrollToRibbon = () => {
-    window.scrollTo({ top: window.innerHeight * 0.75, behavior: "smooth" });
+    window.scrollTo({ top: window.innerHeight * 0.85, behavior: "smooth" });
   };
 
   return (
-    <div id="track" ref={trackRef} className="relative h-[320vh]">
+    <div id="track" ref={trackRef} className="relative h-[350vh]">
       <section
         ref={stageRef}
-        className="sticky top-0 h-screen h-[100svh] overflow-hidden bg-[#0a0a0b] select-none"
+        className="sticky top-0 h-screen h-[100svh] overflow-hidden bg-[#050507] select-none"
       >
-        {/* Atmospheric Architectural Backdrop (grid + spotlight + subtle corner coordinates, fades out on scroll) */}
-        <div
-          ref={glowRef}
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          {/* Radial-masked architectural hairline grid */}
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, rgba(244,241,234,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(244,241,234,0.045) 1px, transparent 1px)",
-              backgroundSize: "56px 56px",
-              maskImage:
-                "radial-gradient(ellipse 75% 65% at 50% 45%, #000 15%, transparent 80%)",
-              WebkitMaskImage:
-                "radial-gradient(ellipse 75% 65% at 50% 45%, #000 15%, transparent 80%)",
-            }}
-          />
+        {/* Facet Smoked-Glass Shards Intro — shatters on scroll! */}
+        <FacetGlassIntro
+          scrollProgressRef={scrollProgressRef}
+          onOpenContact={onOpenContact}
+          onScrollToProjects={scrollToRibbon}
+        />
 
-          {/* Soft studio top spotlight */}
-          <div
-            className="absolute -top-[15%] left-1/2 -translate-x-1/2 h-[540px] w-[900px] rounded-full opacity-35 blur-[130px]"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(244,241,234,0.22) 0%, rgba(141,139,134,0.08) 45%, transparent 72%)",
-            }}
-          />
-
-          {/* Subtle ambient bottom glow */}
-          <div
-            className="absolute -bottom-[22%] left-1/2 -translate-x-1/2 h-[380px] w-[760px] rounded-full opacity-20 blur-[120px]"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(244,241,234,0.16) 0%, transparent 70%)",
-            }}
-          />
-
-          {/* Minimalist technical corner coordinates */}
-          <div className="hidden md:flex absolute bottom-7 left-8 right-8 items-center justify-between font-vante-mono text-[10.5px] uppercase tracking-[0.14em] text-[#8d8b86]/70">
-            <span>DOUGLZ.DEV // FRONT-END &amp; UI/UX</span>
-            <span>REACT · TYPESCRIPT · LANDING PAGES</span>
-            <span>PORTFÓLIO {new Date().getFullYear()}</span>
-          </div>
-        </div>
-
-        {/* Initial Centerpiece — Personal Introduction */}
-        <div
-          ref={introCenterRef}
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-full max-w-[820px] px-6 text-center flex flex-col items-center gap-5 sm:gap-6 will-change-transform"
-        >
-          <h1
-            className="font-normal tracking-[-0.045em] leading-[1.02] text-[#f4f1ea]"
-            style={{ fontSize: "clamp(2.5rem, 6.2vw, 5.4rem)" }}
-          >
-            {isEn ? "Hi, I\u2019m Douglas." : "Oi, eu sou o Douglas."}
-          </h1>
-
-          <p className="max-w-xl text-sm sm:text-base md:text-[17px] leading-relaxed text-[#8d8b86]">
-            {isEn
-              ? "Front-end Developer passionate about building modern, fast, and scalable interfaces — focused on high-converting landing pages and memorable digital experiences."
-              : "Desenvolvedor Front-end apaixonado por criar interfaces modernas, rápidas e escaláveis, focado em landing pages que vendem e experiências digitais marcantes."}
-          </p>
-
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-            <button
-              type="button"
-              onClick={scrollToRibbon}
-              className="inline-flex items-center gap-2 h-[40px] px-6 rounded-full border border-[rgba(244,241,234,0.38)] bg-[#141417]/90 font-vante-mono text-[11px] uppercase tracking-[0.1em] text-[#f4f1ea] transition-colors duration-200 hover:border-[#f4f1ea] hover:bg-[#1c1c21] cursor-pointer"
-            >
-              <span>{isEn ? "See my projects" : "Ver meus projetos"}</span>
-              <ArrowDown className="w-3.5 h-3.5 animate-bounce" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenContact}
-              className="inline-flex items-center gap-2 h-[40px] px-6 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#0e0e10]/80 font-vante-mono text-[11px] uppercase tracking-[0.1em] text-[#f4f1ea]/85 transition-colors duration-200 hover:border-[rgba(244,241,234,0.55)] hover:text-[#f4f1ea] cursor-pointer"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#f4f1ea]" />
-              <span>{isEn ? "Let\u2019s Talk" : "Falar Comigo"}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Two-part opposite-sliding headline */}
+        {/* Two-part opposite-sliding headline (appears right as glass shatters) */}
         <div aria-hidden="true">
           <div
             ref={l1Ref}
@@ -591,7 +517,7 @@ void main(){
           style={{ transform: "scaleX(0)" }}
         />
 
-        {/* WebGL Canvas */}
+        {/* 3D Project Ribbon WebGL Canvas */}
         <canvas
           ref={canvasRef}
           className="absolute inset-0 w-full h-full block pointer-events-none z-10"
